@@ -1,0 +1,42 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: airbooking_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-airbooking}
+      POSTGRES_USER: ${POSTGRES_USER:-airbooking}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-airbooking}
+    ports:
+      - "${POSTGRES_PORT:-5434}:5432"
+    volumes:
+      - airbooking_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-airbooking} -d ${POSTGRES_DB:-airbooking}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 5s
+
+  redis:
+    image: redis:7-alpine
+    container_name: airbooking_redis
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    ports:
+      - "${REDIS_PORT:-6380}:6379"
+    volumes:
+      - airbooking_redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 5s
+
+volumes:
+  airbooking_postgres_data:
+    name: airbooking_postgres_data
+  airbooking_redis_data:
+    name: airbooking_redis_data
+

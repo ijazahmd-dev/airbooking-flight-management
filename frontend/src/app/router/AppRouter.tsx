@@ -1,0 +1,66 @@
+import { Navigate, Route, Routes } from "react-router-dom";
+
+import { AppShell } from "@/components/layout/AppShell";
+import { LoadingScreen } from "@/components/shared/LoadingScreen";
+import { PendingApprovalsPage } from "@/features/admin/pages/PendingApprovalsPage";
+import { UserManagementPage } from "@/features/admin/pages/UserManagementPage";
+import { useAuth } from "@/features/auth/context/AuthContext";
+import { LoginPage } from "@/features/auth/pages/LoginPage";
+import { PendingApprovalPage } from "@/features/auth/pages/PendingApprovalPage";
+import { ProfilePage } from "@/features/auth/pages/ProfilePage";
+import { RegisterPage } from "@/features/auth/pages/RegisterPage";
+import { RejectedAccountPage } from "@/features/auth/pages/RejectedAccountPage";
+import { UserDashboardPage } from "@/features/auth/pages/UserDashboardPage";
+import { AdminRoute, ProtectedRoute, PublicOnlyRoute } from "./RouteGuards";
+
+function RootRedirect() {
+  const { user, isInitialized } = useAuth();
+  if (!isInitialized) {
+    return <LoadingScreen />;
+  }
+  if (!user) {
+    return <Navigate to="/login" replace />;
+  }
+  if (user.approval_status === "PENDING") {
+    return <Navigate to="/pending-approval" replace />;
+  }
+  if (user.approval_status === "REJECTED") {
+    return <Navigate to="/account-rejected" replace />;
+  }
+  return (
+    <Navigate
+      to={user.role === "ADMIN" ? "/admin/approvals" : "/dashboard"}
+      replace
+    />
+  );
+}
+
+export function AppRouter() {
+  return (
+    <AppShell>
+      <Routes>
+        <Route path="/" element={<RootRedirect />} />
+
+        <Route element={<PublicOnlyRoute />}>
+          <Route path="/login" element={<LoginPage />} />
+          <Route path="/register" element={<RegisterPage />} />
+        </Route>
+
+        <Route path="/pending-approval" element={<PendingApprovalPage />} />
+        <Route path="/account-rejected" element={<RejectedAccountPage />} />
+
+        <Route element={<ProtectedRoute />}>
+          <Route path="/dashboard" element={<UserDashboardPage />} />
+          <Route path="/profile" element={<ProfilePage />} />
+        </Route>
+
+        <Route element={<AdminRoute />}>
+          <Route path="/admin/approvals" element={<PendingApprovalsPage />} />
+          <Route path="/admin/users" element={<UserManagementPage />} />
+        </Route>
+
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+    </AppShell>
+  );
+}
