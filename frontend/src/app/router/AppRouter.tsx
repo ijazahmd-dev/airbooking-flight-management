@@ -1,26 +1,102 @@
+import { lazy, Suspense } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
 
 import { AppShell } from "@/components/layout/AppShell";
 import { LoadingScreen } from "@/components/shared/LoadingScreen";
-import { AdminBookingsPage } from "@/features/admin/pages/AdminBookingsPage";
-import { AdminFlightsPage } from "@/features/admin/pages/AdminFlightsPage";
-import { PendingApprovalsPage } from "@/features/admin/pages/PendingApprovalsPage";
-import { UserManagementPage } from "@/features/admin/pages/UserManagementPage";
 import { useAuth } from "@/features/auth/context/AuthContext";
-import { LoginPage } from "@/features/auth/pages/LoginPage";
-import { PendingApprovalPage } from "@/features/auth/pages/PendingApprovalPage";
-import { ProfilePage } from "@/features/auth/pages/ProfilePage";
-import { RegisterPage } from "@/features/auth/pages/RegisterPage";
-import { RejectedAccountPage } from "@/features/auth/pages/RejectedAccountPage";
-import { UserDashboardPage } from "@/features/auth/pages/UserDashboardPage";
-import { BookFlightPage } from "@/features/bookings/pages/BookFlightPage";
-import { BookingConfirmationPage } from "@/features/bookings/pages/BookingConfirmationPage";
-import { BookingDetailsPage } from "@/features/bookings/pages/BookingDetailsPage";
-import { BookingPaymentPage } from "@/features/bookings/pages/BookingPaymentPage";
-import { MyTripsPage } from "@/features/bookings/pages/MyTripsPage";
-import { FlightDetailsPage } from "@/features/flights/pages/FlightDetailsPage";
-import { FlightSearchPage } from "@/features/flights/pages/FlightSearchPage";
 import { AdminRoute, ProtectedRoute, PublicOnlyRoute } from "./RouteGuards";
+
+const FlightSearchPage = lazy(() =>
+  import("@/features/flights/pages/FlightSearchPage").then((m) => ({
+    default: m.FlightSearchPage,
+  })),
+);
+const LoginPage = lazy(() =>
+  import("@/features/auth/pages/LoginPage").then((m) => ({
+    default: m.LoginPage,
+  })),
+);
+const RegisterPage = lazy(() =>
+  import("@/features/auth/pages/RegisterPage").then((m) => ({
+    default: m.RegisterPage,
+  })),
+);
+const PendingApprovalPage = lazy(() =>
+  import("@/features/auth/pages/PendingApprovalPage").then((m) => ({
+    default: m.PendingApprovalPage,
+  })),
+);
+const RejectedAccountPage = lazy(() =>
+  import("@/features/auth/pages/RejectedAccountPage").then((m) => ({
+    default: m.RejectedAccountPage,
+  })),
+);
+
+const UserDashboardPage = lazy(() =>
+  import("@/features/auth/pages/UserDashboardPage").then((m) => ({
+    default: m.UserDashboardPage,
+  })),
+);
+const ProfilePage = lazy(() =>
+  import("@/features/auth/pages/ProfilePage").then((m) => ({
+    default: m.ProfilePage,
+  })),
+);
+const FlightDetailsPage = lazy(() =>
+  import("@/features/flights/pages/FlightDetailsPage").then((m) => ({
+    default: m.FlightDetailsPage,
+  })),
+);
+const BookFlightPage = lazy(() =>
+  import("@/features/bookings/pages/BookFlightPage").then((m) => ({
+    default: m.BookFlightPage,
+  })),
+);
+const BookingPaymentPage = lazy(() =>
+  import("@/features/bookings/pages/BookingPaymentPage").then((m) => ({
+    default: m.BookingPaymentPage,
+  })),
+);
+const BookingConfirmationPage = lazy(() =>
+  import("@/features/bookings/pages/BookingConfirmationPage").then((m) => ({
+    default: m.BookingConfirmationPage,
+  })),
+);
+const MyTripsPage = lazy(() =>
+  import("@/features/bookings/pages/MyTripsPage").then((m) => ({
+    default: m.MyTripsPage,
+  })),
+);
+const BookingDetailsPage = lazy(() =>
+  import("@/features/bookings/pages/BookingDetailsPage").then((m) => ({
+    default: m.BookingDetailsPage,
+  })),
+);
+const AdminDashboardPage = lazy(() =>
+  import("@/features/admin/pages/AdminDashboardPage").then((m) => ({
+    default: m.AdminDashboardPage,
+  })),
+);
+const PendingApprovalsPage = lazy(() =>
+  import("@/features/admin/pages/PendingApprovalsPage").then((m) => ({
+    default: m.PendingApprovalsPage,
+  })),
+);
+const UserManagementPage = lazy(() =>
+  import("@/features/admin/pages/UserManagementPage").then((m) => ({
+    default: m.UserManagementPage,
+  })),
+);
+const AdminFlightsPage = lazy(() =>
+  import("@/features/admin/pages/AdminFlightsPage").then((m) => ({
+    default: m.AdminFlightsPage,
+  })),
+);
+const AdminBookingsPage = lazy(() =>
+  import("@/features/admin/pages/AdminBookingsPage").then((m) => ({
+    default: m.AdminBookingsPage,
+  })),
+);
 
 function RootRedirect() {
   const { user, isInitialized } = useAuth();
@@ -38,7 +114,7 @@ function RootRedirect() {
   }
   return (
     <Navigate
-      to={user.role === "ADMIN" ? "/admin/approvals" : "/dashboard"}
+      to={user.role === "ADMIN" ? "/admin/dashboard" : "/dashboard"}
       replace
     />
   );
@@ -47,43 +123,46 @@ function RootRedirect() {
 export function AppRouter() {
   return (
     <AppShell>
-      <Routes>
-        <Route path="/" element={<RootRedirect />} />
+      <Suspense fallback={<LoadingScreen message="Loading page..." />}>
+        <Routes>
+          <Route path="/" element={<RootRedirect />} />
 
-        {/* Public Flight Search & Details */}
-        <Route path="/flights" element={<FlightSearchPage />} />
-        <Route path="/flights/:id" element={<FlightDetailsPage />} />
+          {/* Public Flight Search & Details */}
+          <Route path="/flights" element={<FlightSearchPage />} />
+          <Route path="/flights/:id" element={<FlightDetailsPage />} />
 
-        <Route element={<PublicOnlyRoute />}>
-          <Route path="/login" element={<LoginPage />} />
-          <Route path="/register" element={<RegisterPage />} />
-        </Route>
+          <Route element={<PublicOnlyRoute />}>
+            <Route path="/login" element={<LoginPage />} />
+            <Route path="/register" element={<RegisterPage />} />
+          </Route>
 
-        <Route path="/pending-approval" element={<PendingApprovalPage />} />
-        <Route path="/account-rejected" element={<RejectedAccountPage />} />
+          <Route path="/pending-approval" element={<PendingApprovalPage />} />
+          <Route path="/account-rejected" element={<RejectedAccountPage />} />
 
-        <Route element={<ProtectedRoute />}>
-          <Route path="/dashboard" element={<UserDashboardPage />} />
-          <Route path="/profile" element={<ProfilePage />} />
-          <Route path="/flights/:id/book" element={<BookFlightPage />} />
-          <Route path="/bookings/:id/payment" element={<BookingPaymentPage />} />
-          <Route
-            path="/bookings/:id/confirmation"
-            element={<BookingConfirmationPage />}
-          />
-          <Route path="/my-trips" element={<MyTripsPage />} />
-          <Route path="/my-trips/:id" element={<BookingDetailsPage />} />
-        </Route>
+          <Route element={<ProtectedRoute />}>
+            <Route path="/dashboard" element={<UserDashboardPage />} />
+            <Route path="/profile" element={<ProfilePage />} />
+            <Route path="/flights/:id/book" element={<BookFlightPage />} />
+            <Route path="/bookings/:id/payment" element={<BookingPaymentPage />} />
+            <Route
+              path="/bookings/:id/confirmation"
+              element={<BookingConfirmationPage />}
+            />
+            <Route path="/my-trips" element={<MyTripsPage />} />
+            <Route path="/my-trips/:id" element={<BookingDetailsPage />} />
+          </Route>
 
-        <Route element={<AdminRoute />}>
-          <Route path="/admin/approvals" element={<PendingApprovalsPage />} />
-          <Route path="/admin/users" element={<UserManagementPage />} />
-          <Route path="/admin/flights" element={<AdminFlightsPage />} />
-          <Route path="/admin/bookings" element={<AdminBookingsPage />} />
-        </Route>
+          <Route element={<AdminRoute />}>
+            <Route path="/admin/dashboard" element={<AdminDashboardPage />} />
+            <Route path="/admin/approvals" element={<PendingApprovalsPage />} />
+            <Route path="/admin/users" element={<UserManagementPage />} />
+            <Route path="/admin/flights" element={<AdminFlightsPage />} />
+            <Route path="/admin/bookings" element={<AdminBookingsPage />} />
+          </Route>
 
-        <Route path="*" element={<Navigate to="/" replace />} />
-      </Routes>
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </Suspense>
     </AppShell>
   );
 }

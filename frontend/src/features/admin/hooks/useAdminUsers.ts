@@ -9,6 +9,7 @@ import {
   rejectUserAccount,
 } from "../services/adminUsersApi";
 import type { AdminUsersQueryParams } from "../types/admin.types";
+import { ADMIN_DASHBOARD_KEYS } from "./useAdminDashboard";
 
 export const ADMIN_USERS_KEYS = {
   all: ["admin", "users"] as const,
@@ -40,6 +41,7 @@ export function useApproveUserMutation() {
     onSuccess: (data) => {
       toast.success(data.detail);
       void queryClient.invalidateQueries({ queryKey: ADMIN_USERS_KEYS.all });
+      void queryClient.invalidateQueries({ queryKey: ADMIN_DASHBOARD_KEYS.all });
     },
     onError: (err) => {
       const parsed = parseApiError(err, "Failed to approve user.");
@@ -56,6 +58,7 @@ export function useRejectUserMutation() {
     onSuccess: (data) => {
       toast.success(data.detail);
       void queryClient.invalidateQueries({ queryKey: ADMIN_USERS_KEYS.all });
+      void queryClient.invalidateQueries({ queryKey: ADMIN_DASHBOARD_KEYS.all });
     },
     onError: (err) => {
       const parsed = parseApiError(err, "Failed to reject user.");

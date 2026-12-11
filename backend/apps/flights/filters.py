@@ -18,6 +18,7 @@ class FlightFilter(django_filters.FilterSet):
     return_date = django_filters.DateFilter(method="filter_return_date")
     min_price = django_filters.NumberFilter(field_name="ticket_price", lookup_expr="gte")
     max_price = django_filters.NumberFilter(field_name="ticket_price", lookup_expr="lte")
+    min_seats = django_filters.NumberFilter(field_name="available_seats", lookup_expr="gte")
     airline = django_filters.CharFilter(method="filter_airline")
     status = django_filters.ChoiceFilter(
         field_name="flight_status",
@@ -33,6 +34,7 @@ class FlightFilter(django_filters.FilterSet):
             "return_date",
             "min_price",
             "max_price",
+            "min_seats",
             "airline",
             "status",
         ]

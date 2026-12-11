@@ -233,6 +233,45 @@ class AdminFlightWriteSerializer(serializers.ModelSerializer):
         return attrs
 
 
+class FlightStatusQuerySerializer(serializers.Serializer):
+    """Query parameter validation for live flight status lookup."""
+
+    refresh = serializers.BooleanField(required=False, default=False)
+
+
+class FlightStatusResponseSerializer(serializers.Serializer):
+    """Normalized flight status response combining schedule, telemetry, and data source."""
+
+    flight_id = serializers.UUIDField()
+    flight_number = serializers.CharField()
+    flight_iata = serializers.CharField()
+    airline = serializers.CharField()
+    airline_iata = serializers.CharField()
+    origin = serializers.CharField()
+    origin_iata = serializers.CharField()
+    destination = serializers.CharField()
+    destination_iata = serializers.CharField()
+    scheduled_departure = serializers.DateTimeField()
+    estimated_departure = serializers.DateTimeField(allow_null=True)
+    actual_departure = serializers.DateTimeField(allow_null=True)
+    scheduled_arrival = serializers.DateTimeField()
+    estimated_arrival = serializers.DateTimeField(allow_null=True)
+    actual_arrival = serializers.DateTimeField(allow_null=True)
+    departure_delay_minutes = serializers.IntegerField(allow_null=True)
+    arrival_delay_minutes = serializers.IntegerField(allow_null=True)
+    departure_terminal = serializers.CharField(allow_null=True)
+    departure_gate = serializers.CharField(allow_null=True)
+    arrival_terminal = serializers.CharField(allow_null=True)
+    arrival_gate = serializers.CharField(allow_null=True)
+    aircraft_icao = serializers.CharField(allow_null=True)
+    normalized_status = serializers.ChoiceField(choices=Flight.FlightStatus.choices)
+    status_mapped = serializers.BooleanField()
+    provider_raw_status = serializers.CharField(allow_null=True)
+    data_source = serializers.ChoiceField(choices=["LIVE", "CACHED", "DEMO"])
+    is_stale = serializers.BooleanField()
+    last_updated = serializers.DateTimeField()
+
+
 class FlightSearchQuerySerializer(serializers.Serializer):
     """Validates search query parameters for meaningful API error responses."""
 
@@ -246,6 +285,7 @@ class FlightSearchQuerySerializer(serializers.Serializer):
     max_price = serializers.DecimalField(
         required=False, max_digits=10, decimal_places=2, min_value=Decimal("0.00")
     )
+    min_seats = serializers.IntegerField(required=False, min_value=1)
     airline = serializers.CharField(required=False, allow_blank=True, max_length=120)
     status = serializers.ChoiceField(
         required=False,
@@ -283,3 +323,42 @@ class FlightSearchQuerySerializer(serializers.Serializer):
             )
 
         return attrs
+
+
+class FlightStatusQuerySerializer(serializers.Serializer):
+    """Query parameter validation for live flight status lookup."""
+
+    refresh = serializers.BooleanField(required=False, default=False)
+
+
+class FlightStatusResponseSerializer(serializers.Serializer):
+    """Normalized flight status response combining schedule, telemetry, and data source."""
+
+    flight_id = serializers.UUIDField()
+    flight_number = serializers.CharField()
+    flight_iata = serializers.CharField()
+    airline = serializers.CharField()
+    airline_iata = serializers.CharField()
+    origin = serializers.CharField()
+    origin_iata = serializers.CharField()
+    destination = serializers.CharField()
+    destination_iata = serializers.CharField()
+    scheduled_departure = serializers.DateTimeField()
+    estimated_departure = serializers.DateTimeField(allow_null=True)
+    actual_departure = serializers.DateTimeField(allow_null=True)
+    scheduled_arrival = serializers.DateTimeField()
+    estimated_arrival = serializers.DateTimeField(allow_null=True)
+    actual_arrival = serializers.DateTimeField(allow_null=True)
+    departure_delay_minutes = serializers.IntegerField(allow_null=True)
+    arrival_delay_minutes = serializers.IntegerField(allow_null=True)
+    departure_terminal = serializers.CharField(allow_null=True)
+    departure_gate = serializers.CharField(allow_null=True)
+    arrival_terminal = serializers.CharField(allow_null=True)
+    arrival_gate = serializers.CharField(allow_null=True)
+    aircraft_icao = serializers.CharField(allow_null=True)
+    normalized_status = serializers.ChoiceField(choices=Flight.FlightStatus.choices)
+    status_mapped = serializers.BooleanField()
+    provider_raw_status = serializers.CharField(allow_null=True)
+    data_source = serializers.ChoiceField(choices=["LIVE", "CACHED", "DEMO"])
+    is_stale = serializers.BooleanField()
+    last_updated = serializers.DateTimeField()

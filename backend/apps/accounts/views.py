@@ -63,6 +63,7 @@ class RegisterView(APIView):
 
     permission_classes = [AllowAny]
     authentication_classes = []
+    throttle_scope = "auth_register"
 
     @extend_schema(
         tags=["Authentication"],
@@ -106,6 +107,7 @@ class LoginView(APIView):
 
     permission_classes = [AllowAny]
     authentication_classes = []
+    throttle_scope = "auth_login"
 
     @extend_schema(
         tags=["Authentication"],
@@ -154,6 +156,7 @@ class CookieTokenRefreshView(APIView):
 
     permission_classes = [AllowAny]
     authentication_classes = []
+    throttle_scope = "auth_refresh"
 
     @extend_schema(
         tags=["Authentication"],

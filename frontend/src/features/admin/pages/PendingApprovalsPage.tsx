@@ -5,6 +5,10 @@ import { ApprovalStatusBadge, RoleBadge } from "@/components/shared/StatusBadge"
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import {
+  UserApprovalConfirmModal,
+  type PendingUserDecision,
+} from "../components/UserApprovalConfirmModal";
+import {
   useApproveUserMutation,
   usePendingUsers,
   useRejectUserMutation,
@@ -13,27 +17,23 @@ import {
 export function PendingApprovalsPage() {
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState("");
-  const [activeUserId, setActiveUserId] = useState<string | null>(null);
+  const [decision, setDecision] = useState<PendingUserDecision | null>(null);
 
   const { data, isLoading, isError } = usePendingUsers({ page, search });
   const approveMutation = useApproveUserMutation();
   const rejectMutation = useRejectUserMutation();
 
-  const handleApprove = async (userId: string) => {
-    setActiveUserId(userId);
+  const handleConfirmDecision = async () => {
+    if (!decision) return;
     try {
-      await approveMutation.mutateAsync(userId);
-    } finally {
-      setActiveUserId(null);
-    }
-  };
-
-  const handleReject = async (userId: string) => {
-    setActiveUserId(userId);
-    try {
-      await rejectMutation.mutateAsync(userId);
-    } finally {
-      setActiveUserId(null);
+      if (decision.action === "approve") {
+        await approveMutation.mutateAsync(decision.user.id);
+      } else {
+        await rejectMutation.mutateAsync(decision.user.id);
+      }
+      setDecision(null);
+    } catch {
+      // Handled by mutation toast
     }
   };
 
@@ -100,54 +100,48 @@ export function PendingApprovalsPage() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-200 bg-white">
-                  {data.results.map((applicant) => {
-                    const busy =
-                      activeUserId === applicant.id &&
-                      (approveMutation.isPending || rejectMutation.isPending);
-
-                    return (
-                      <tr key={applicant.id} className="hover:bg-slate-50/75">
-                        <td className="whitespace-nowrap px-6 py-4 font-medium text-slate-900">
-                          {applicant.first_name} {applicant.last_name}
-                        </td>
-                        <td className="whitespace-nowrap px-6 py-4 text-slate-600">
-                          {applicant.email}
-                        </td>
-                        <td className="whitespace-nowrap px-6 py-4">
-                          <RoleBadge role={applicant.role} />
-                        </td>
-                        <td className="whitespace-nowrap px-6 py-4">
-                          <ApprovalStatusBadge status={applicant.approval_status} />
-                        </td>
-                        <td className="whitespace-nowrap px-6 py-4 text-slate-500">
-                          {new Date(applicant.date_joined).toLocaleDateString()}
-                        </td>
-                        <td className="whitespace-nowrap px-6 py-4 text-right">
-                          <div className="inline-flex items-center gap-2">
-                            <Button
-                              size="sm"
-                              isLoading={busy && approveMutation.isPending}
-                              disabled={busy}
-                              onClick={() => void handleApprove(applicant.id)}
-                            >
-                              <Check className="h-3.5 w-3.5" />
-                              Approve
-                            </Button>
-                            <Button
-                              size="sm"
-                              variant="danger"
-                              isLoading={busy && rejectMutation.isPending}
-                              disabled={busy}
-                              onClick={() => void handleReject(applicant.id)}
-                            >
-                              <X className="h-3.5 w-3.5" />
-                              Reject
-                            </Button>
-                          </div>
-                        </td>
-                      </tr>
-                    );
-                  })}
+                  {data.results.map((applicant) => (
+                    <tr key={applicant.id} className="hover:bg-slate-50/75">
+                      <td className="whitespace-nowrap px-6 py-4 font-medium text-slate-900">
+                        {applicant.first_name} {applicant.last_name}
+                      </td>
+                      <td className="whitespace-nowrap px-6 py-4 text-slate-600">
+                        {applicant.email}
+                      </td>
+                      <td className="whitespace-nowrap px-6 py-4">
+                        <RoleBadge role={applicant.role} />
+                      </td>
+                      <td className="whitespace-nowrap px-6 py-4">
+                        <ApprovalStatusBadge status={applicant.approval_status} />
+                      </td>
+                      <td className="whitespace-nowrap px-6 py-4 text-slate-500">
+                        {new Date(applicant.date_joined).toLocaleDateString()}
+                      </td>
+                      <td className="whitespace-nowrap px-6 py-4 text-right">
+                        <div className="inline-flex items-center gap-2">
+                          <Button
+                            size="sm"
+                            onClick={() =>
+                              setDecision({ user: applicant, action: "approve" })
+                            }
+                          >
+                            <Check className="h-3.5 w-3.5" />
+                            Approve
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="danger"
+                            onClick={() =>
+                              setDecision({ user: applicant, action: "reject" })
+                            }
+                          >
+                            <X className="h-3.5 w-3.5" />
+                            Reject
+                          </Button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
                 </tbody>
               </table>
             </div>
@@ -180,7 +174,13 @@ export function PendingApprovalsPage() {
           </>
         )}
       </Card>
+
+      <UserApprovalConfirmModal
+        decision={decision}
+        isSubmitting={approveMutation.isPending || rejectMutation.isPending}
+        onClose={() => setDecision(null)}
+        onConfirm={handleConfirmDecision}
+      />
     </div>
   );
 }
-

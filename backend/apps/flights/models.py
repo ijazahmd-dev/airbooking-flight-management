@@ -46,6 +46,14 @@ class Flight(models.Model):
         default=FlightStatus.SCHEDULED,
         db_index=True,
     )
+    departure_terminal = models.CharField(max_length=20, blank=True, default="")
+    departure_gate = models.CharField(max_length=20, blank=True, default="")
+    arrival_terminal = models.CharField(max_length=20, blank=True, default="")
+    arrival_gate = models.CharField(max_length=20, blank=True, default="")
+    departure_delay_minutes = models.PositiveIntegerField(null=True, blank=True)
+    arrival_delay_minutes = models.PositiveIntegerField(null=True, blank=True)
+    aircraft_icao = models.CharField(max_length=20, blank=True, default="")
+    status_last_synced_at = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 

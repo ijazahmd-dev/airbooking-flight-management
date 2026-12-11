@@ -34,6 +34,7 @@ class BookingListCreateView(generics.ListCreateAPIView):
     """List bookings (with filtering/sorting/pagination) or reserve seats on a flight."""
 
     permission_classes = [IsApprovedUser]
+    throttle_scope = "booking_create"
     pagination_class = BookingPagination
     filter_backends = [DjangoFilterBackend, SearchFilter, OrderingFilter]
     filterset_class = BookingFilter

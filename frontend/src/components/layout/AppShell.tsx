@@ -25,14 +25,15 @@ export function AppShell({ children }: AppShellProps) {
   const navItems: NavItem[] = [{ to: "/flights", label: "Flights" }];
   if (isAuthenticated && isApproved) {
     navItems.push({ to: "/my-trips", label: "My Trips" });
-    navItems.push({ to: "/dashboard", label: "Dashboard" });
-    navItems.push({ to: "/profile", label: "Profile" });
     if (isAdmin) {
-      navItems.push({ to: "/admin/approvals", label: "Approvals" });
-      navItems.push({ to: "/admin/users", label: "Users" });
-      navItems.push({ to: "/admin/flights", label: "Flights Admin" });
-      navItems.push({ to: "/admin/bookings", label: "Bookings Admin" });
+      navItems.push({ to: "/admin/dashboard", label: "Dashboard" });
+      navItems.push({ to: "/admin/users", label: "User Management" });
+      navItems.push({ to: "/admin/flights", label: "Flight Management" });
+      navItems.push({ to: "/admin/bookings", label: "Booking Management" });
+    } else {
+      navItems.push({ to: "/dashboard", label: "Dashboard" });
     }
+    navItems.push({ to: "/profile", label: "Profile" });
   } else {
     navItems.push({ to: "/login", label: "Sign In" });
     navItems.push({ to: "/register", label: "Register" });
@@ -53,7 +54,7 @@ export function AppShell({ children }: AppShellProps) {
   const homeTarget =
     isAuthenticated && isApproved
       ? isAdmin
-        ? "/admin/approvals"
+        ? "/admin/dashboard"
         : "/dashboard"
       : "/flights";
 

@@ -6,6 +6,7 @@ from rest_framework import generics, status
 from rest_framework.filters import OrderingFilter, SearchFilter
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
+from rest_framework.views import APIView
 
 from apps.accounts.permissions import IsAdminUserRole
 from apps.accounts.serializers import ErrorDetailSerializer
@@ -16,9 +17,17 @@ from .serializers import (
     AdminFlightSerializer,
     AdminFlightWriteSerializer,
     FlightSearchQuerySerializer,
+    FlightStatusQuerySerializer,
+    FlightStatusResponseSerializer,
     PublicFlightSerializer,
 )
-from .services import FlightServiceError, create_flight, delete_flight, update_flight
+from .services import (
+    FlightServiceError,
+    create_flight,
+    delete_flight,
+    get_flight_status,
+    update_flight,
+)
 
 
 @extend_schema(
@@ -72,6 +81,33 @@ class PublicFlightDetailView(generics.RetrieveAPIView):
     serializer_class = PublicFlightSerializer
     queryset = Flight.objects.all()
     lookup_field = "id"
+
+
+class PublicFlightStatusView(APIView):
+    """Public normalized flight status endpoint with Redis caching and AirLabs/demo fallback."""
+
+    permission_classes = [AllowAny]
+    authentication_classes = []
+    throttle_scope = "flight_status"
+
+    @extend_schema(
+        tags=["Flights"],
+        summary="Get real-time or fallback flight status",
+        parameters=[FlightStatusQuerySerializer],
+        responses={
+            200: FlightStatusResponseSerializer,
+            400: OpenApiResponse(description="Invalid query parameter"),
+            404: OpenApiResponse(description="Flight not found"),
+        },
+    )
+    def get(self, request, id) -> Response:
+        query_validator = FlightStatusQuerySerializer(data=request.query_params)
+        query_validator.is_valid(raise_exception=True)
+
+        flight = generics.get_object_or_404(Flight, pk=id)
+        force_refresh = query_validator.validated_data["refresh"]
+        payload = get_flight_status(flight, force_refresh=force_refresh)
+        return Response(payload, status=status.HTTP_200_OK)
 
 
 class AdminFlightListCreateView(generics.ListCreateAPIView):

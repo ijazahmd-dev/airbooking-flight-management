@@ -1,6 +1,10 @@
 import { apiClient } from "@/lib/axios";
 import type { PaginatedResponse } from "@/types/api";
-import type { FlightSearchParams, PublicFlight } from "../types/flight.types";
+import type {
+  FlightSearchParams,
+  FlightStatusTelemetry,
+  PublicFlight,
+} from "../types/flight.types";
 
 export async function searchFlights(
   params: FlightSearchParams,
@@ -26,6 +30,17 @@ export async function searchFlights(
 
 export async function fetchFlightDetail(id: string): Promise<PublicFlight> {
   const response = await apiClient.get<PublicFlight>(`/flights/${id}/`);
+  return response.data;
+}
+
+export async function fetchFlightStatus(
+  id: string,
+  refresh = false,
+): Promise<FlightStatusTelemetry> {
+  const response = await apiClient.get<FlightStatusTelemetry>(
+    `/flights/${id}/status/`,
+    { params: refresh ? { refresh: true } : undefined },
+  );
   return response.data;
 }
 

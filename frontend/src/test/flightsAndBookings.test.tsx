@@ -1,0 +1,195 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import { BookFlightPage } from "@/features/bookings/pages/BookFlightPage";
+import { BookingPaymentPage } from "@/features/bookings/pages/BookingPaymentPage";
+import { MyTripsPage } from "@/features/bookings/pages/MyTripsPage";
+import { FlightSearchPage } from "@/features/flights/pages/FlightSearchPage";
+import * as bookingsApi from "@/features/bookings/services/bookingsApi";
+import * as flightsApi from "@/features/flights/services/flightsApi";
+
+vi.mock("@/features/flights/services/flightsApi");
+vi.mock("@/features/bookings/services/bookingsApi");
+
+const sampleFlight = {
+  id: "flight-1",
+  flight_number: "AI101",
+  airline: "Air India",
+  airline_iata: "AI",
+  flight_iata: "AI101",
+  origin: "Cochin International Airport",
+  origin_iata: "COK",
+  destination: "Indira Gandhi International Airport",
+  destination_iata: "DEL",
+  departure_time: "2027-04-01T08:00:00Z",
+  arrival_time: "2027-04-01T11:15:00Z",
+  duration_minutes: 195,
+  ticket_price: "150.00",
+  total_seats: 120,
+  available_seats: 12,
+  flight_status: "ON_TIME" as const,
+};
+
+const samplePendingBooking = {
+  id: "booking-1",
+  booking_reference: "AB-TEST1234",
+  user: "user-1",
+  user_email: "alice@example.com",
+  user_full_name: "Alice Traveler",
+  flight: {
+    id: sampleFlight.id,
+    flight_number: sampleFlight.flight_number,
+    airline: sampleFlight.airline,
+    airline_iata: sampleFlight.airline_iata,
+    flight_iata: sampleFlight.flight_iata,
+    origin: sampleFlight.origin,
+    origin_iata: sampleFlight.origin_iata,
+    destination: sampleFlight.destination,
+    destination_iata: sampleFlight.destination_iata,
+    departure_time: sampleFlight.departure_time,
+    arrival_time: sampleFlight.arrival_time,
+    duration_minutes: sampleFlight.duration_minutes,
+    flight_status: sampleFlight.flight_status,
+  },
+  seats: 2,
+  unit_price: "150.00",
+  total_amount: "300.00",
+  booking_status: "PENDING_PAYMENT" as const,
+  can_cancel: true,
+  payment: null,
+  created_at: "2026-12-10T10:00:00Z",
+  updated_at: "2026-12-10T10:00:00Z",
+};
+
+function renderWithQueryAndRouter(ui: React.ReactNode, initialEntries = ["/"]) {
+  const queryClient = new QueryClient({
+    defaultOptions: {
+      queries: { retry: false },
+      mutations: { retry: false },
+    },
+  });
+  return render(
+    <QueryClientProvider client={queryClient}>
+      <MemoryRouter initialEntries={initialEntries}>{ui}</MemoryRouter>
+    </QueryClientProvider>,
+  );
+}
+
+describe("Flight search, booking flow, payment states, and My Trips", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it("renders flight search results", async () => {
+    vi.mocked(flightsApi.searchFlights).mockResolvedValue({
+      count: 1,
+      next: null,
+      previous: null,
+      results: [sampleFlight],
+    });
+
+    renderWithQueryAndRouter(<FlightSearchPage />, ["/flights"]);
+
+    expect(await screen.findByText("AI101")).toBeInTheDocument();
+    expect(screen.getByText("Air India")).toBeInTheDocument();
+    expect(screen.getByText("COK")).toBeInTheDocument();
+    expect(screen.getByText("DEL")).toBeInTheDocument();
+  });
+
+  it("reserves seats on BookFlightPage and navigates to payment", async () => {
+    vi.mocked(flightsApi.fetchFlightDetail).mockResolvedValue(sampleFlight);
+    vi.mocked(bookingsApi.createBooking).mockResolvedValue(samplePendingBooking);
+
+    const user = userEvent.setup();
+    renderWithQueryAndRouter(
+      <Routes>
+        <Route path="/flights/:id/book" element={<BookFlightPage />} />
+        <Route path="/bookings/:id/payment" element={<div>Payment Screen</div>} />
+      </Routes>,
+      ["/flights/flight-1/book"],
+    );
+
+    expect(await screen.findByText(/reserve seats & checkout/i)).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /increase seats/i }));
+    await user.click(
+      screen.getByRole("button", { name: /reserve seats & continue to payment/i }),
+    );
+
+    await waitFor(() => {
+      expect(bookingsApi.createBooking).toHaveBeenCalledWith(
+        {
+          flight: "flight-1",
+          seats: 2,
+        },
+        expect.anything(),
+      );
+    });
+    expect(await screen.findByText("Payment Screen")).toBeInTheDocument();
+  });
+
+  it("renders failed payment state when booking status is FAILED", async () => {
+    vi.mocked(bookingsApi.fetchBookingDetail).mockResolvedValue({
+      ...samplePendingBooking,
+      booking_status: "FAILED",
+      can_cancel: false,
+      payment: {
+        id: "pay-1",
+        amount: "300.00",
+        payment_status: "FAILED",
+        payment_method: "CARD",
+        transaction_reference: "SIM-TXN-FAIL999",
+        failure_reason: "Simulated gateway decline.",
+        created_at: "2026-12-10T10:01:00Z",
+        updated_at: "2026-12-10T10:01:00Z",
+      },
+    });
+
+    renderWithQueryAndRouter(
+      <Routes>
+        <Route path="/bookings/:id/payment" element={<BookingPaymentPage />} />
+      </Routes>,
+      ["/bookings/booking-1/payment"],
+    );
+
+    expect(await screen.findByText(/simulated payment failed/i)).toBeInTheDocument();
+    expect(screen.getByText(/SIM-TXN-FAIL999/)).toBeInTheDocument();
+  });
+
+  it("renders My Trips and opens cancellation confirmation dialog", async () => {
+    vi.mocked(bookingsApi.fetchBookings).mockResolvedValue({
+      count: 1,
+      next: null,
+      previous: null,
+      results: [samplePendingBooking],
+    });
+    vi.mocked(bookingsApi.cancelBooking).mockResolvedValue({
+      detail: "Booking cancelled and reserved seats have been restored.",
+      booking: {
+        ...samplePendingBooking,
+        booking_status: "CANCELLED",
+        can_cancel: false,
+      },
+    });
+
+    const user = userEvent.setup();
+    renderWithQueryAndRouter(<MyTripsPage />, ["/my-trips"]);
+
+    expect(await screen.findByText("AB-TEST1234")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /^cancel$/i }));
+
+    expect(
+      await screen.findByText(/cancel booking ab-test1234\?/i),
+    ).toBeInTheDocument();
+
+    await user.click(
+      screen.getByRole("button", { name: /confirm cancellation/i }),
+    );
+
+    await waitFor(() => {
+      expect(bookingsApi.cancelBooking).toHaveBeenCalledWith("booking-1", expect.anything());
+    });
+  });
+});

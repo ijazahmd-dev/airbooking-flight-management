@@ -12,7 +12,10 @@ env = environ.Env(
     JWT_ACCESS_TOKEN_LIFETIME_MINUTES=(int, 15),
     JWT_REFRESH_TOKEN_LIFETIME_DAYS=(int, 7),
     JWT_REFRESH_COOKIE_SECURE=(bool, False),
+    AIRLABS_ENABLED=(bool, True),
+    AIRLABS_TIMEOUT_SECONDS=(float, 8.0),
     FLIGHT_STATUS_CACHE_TTL_SECONDS=(int, 180),
+    FLIGHT_STATUS_SYNC_INTERVAL_SECONDS=(int, 300),
 )
 
 env_file = BASE_DIR / ".env"
@@ -138,6 +141,20 @@ REST_FRAMEWORK = {
     ),
     "DEFAULT_PAGINATION_CLASS": "rest_framework.pagination.PageNumberPagination",
     "PAGE_SIZE": 10,
+    "DEFAULT_THROTTLE_CLASSES": (
+        "rest_framework.throttling.AnonRateThrottle",
+        "rest_framework.throttling.UserRateThrottle",
+        "rest_framework.throttling.ScopedRateThrottle",
+    ),
+    "DEFAULT_THROTTLE_RATES": {
+        "anon": "120/minute",
+        "user": "300/minute",
+        "auth_login": "15/minute",
+        "auth_register": "10/minute",
+        "auth_refresh": "60/minute",
+        "flight_status": "60/minute",
+        "booking_create": "30/minute",
+    },
     "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
 }
 
@@ -165,6 +182,9 @@ SPECTACULAR_SETTINGS = {
     "VERSION": "1.0.0",
     "SERVE_INCLUDE_SCHEMA": False,
     "COMPONENT_SPLIT_REQUEST": True,
+    "ENUM_NAME_OVERRIDES": {
+        "FlightStatusEnum": "apps.flights.models.Flight.FlightStatus",
+    },
     "APPEND_COMPONENTS": {
         "securitySchemes": {
             "jwtAuth": {
@@ -190,6 +210,17 @@ EMAIL_BACKEND = env("EMAIL_BACKEND", default="django.core.mail.backends.console.
 DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", default="noreply@airbooking.local")
 
 # External Flight Status Provider
+AIRLABS_ENABLED = env("AIRLABS_ENABLED")
 AIRLABS_API_KEY = env("AIRLABS_API_KEY", default="")
+AIRLABS_BASE_URL = env("AIRLABS_BASE_URL", default="https://airlabs.co/api/v9")
+AIRLABS_TIMEOUT_SECONDS = env("AIRLABS_TIMEOUT_SECONDS")
 FLIGHT_STATUS_CACHE_TTL_SECONDS = env("FLIGHT_STATUS_CACHE_TTL_SECONDS")
+FLIGHT_STATUS_SYNC_INTERVAL_SECONDS = env("FLIGHT_STATUS_SYNC_INTERVAL_SECONDS")
+
+CELERY_BEAT_SCHEDULE = {
+    "sync-upcoming-flight-statuses": {
+        "task": "apps.flights.tasks.sync_upcoming_flight_statuses",
+        "schedule": FLIGHT_STATUS_SYNC_INTERVAL_SECONDS,
+    },
+}
 

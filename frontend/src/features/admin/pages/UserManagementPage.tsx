@@ -6,17 +6,28 @@ import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import type { ApprovalStatus, UserRole } from "@/features/auth/types/auth.types";
 import {
+  UserApprovalConfirmModal,
+  type PendingUserDecision,
+} from "../components/UserApprovalConfirmModal";
+import {
   useAllUsers,
   useApproveUserMutation,
   useRejectUserMutation,
 } from "../hooks/useAdminUsers";
+
+const STATUS_TABS: Array<{ label: string; value: ApprovalStatus | "" }> = [
+  { label: "All Users", value: "" },
+  { label: "Pending", value: "PENDING" },
+  { label: "Approved", value: "APPROVED" },
+  { label: "Rejected", value: "REJECTED" },
+];
 
 export function UserManagementPage() {
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<ApprovalStatus | "">("");
   const [roleFilter, setRoleFilter] = useState<UserRole | "">("");
-  const [activeUserId, setActiveUserId] = useState<string | null>(null);
+  const [decision, setDecision] = useState<PendingUserDecision | null>(null);
 
   const { data, isLoading, isError } = useAllUsers({
     page,
@@ -30,16 +41,17 @@ export function UserManagementPage() {
 
   const totalPages = data ? Math.max(1, Math.ceil(data.count / 10)) : 1;
 
-  const handleAction = async (userId: string, action: "approve" | "reject") => {
-    setActiveUserId(userId);
+  const handleConfirmDecision = async () => {
+    if (!decision) return;
     try {
-      if (action === "approve") {
-        await approveMutation.mutateAsync(userId);
+      if (decision.action === "approve") {
+        await approveMutation.mutateAsync(decision.user.id);
       } else {
-        await rejectMutation.mutateAsync(userId);
+        await rejectMutation.mutateAsync(decision.user.id);
       }
-    } finally {
-      setActiveUserId(null);
+      setDecision(null);
+    } catch {
+      // Handled by mutation toast
     }
   };
 
@@ -49,9 +61,32 @@ export function UserManagementPage() {
         <div>
           <h1 className="text-2xl font-bold text-slate-900">User Management</h1>
           <p className="text-sm text-slate-600">
-            Browse all registered accounts, filter by approval status or role, and process pending requests.
+            Browse all registered accounts, filter by approval status or role, and approve or reject pending users.
           </p>
         </div>
+      </div>
+
+      <div className="flex flex-wrap gap-2">
+        {STATUS_TABS.map((tab) => {
+          const active = statusFilter === tab.value;
+          return (
+            <button
+              key={tab.label}
+              type="button"
+              onClick={() => {
+                setStatusFilter(tab.value);
+                setPage(1);
+              }}
+              className={`rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+                active
+                  ? "border-sky-600 bg-sky-600 text-white"
+                  : "border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:text-slate-900"
+              }`}
+            >
+              {tab.label}
+            </button>
+          );
+        })}
       </div>
 
       <Card className="p-4">
@@ -138,9 +173,6 @@ export function UserManagementPage() {
                       account.approval_status === "PENDING" &&
                       account.role !== "ADMIN" &&
                       account.is_active;
-                    const busy =
-                      activeUserId === account.id &&
-                      (approveMutation.isPending || rejectMutation.isPending);
 
                     return (
                       <tr key={account.id} className="hover:bg-slate-50/75">
@@ -167,9 +199,9 @@ export function UserManagementPage() {
                             <div className="inline-flex items-center gap-2">
                               <Button
                                 size="sm"
-                                isLoading={busy && approveMutation.isPending}
-                                disabled={busy}
-                                onClick={() => void handleAction(account.id, "approve")}
+                                onClick={() =>
+                                  setDecision({ user: account, action: "approve" })
+                                }
                               >
                                 <Check className="h-3.5 w-3.5" />
                                 Approve
@@ -177,9 +209,9 @@ export function UserManagementPage() {
                               <Button
                                 size="sm"
                                 variant="danger"
-                                isLoading={busy && rejectMutation.isPending}
-                                disabled={busy}
-                                onClick={() => void handleAction(account.id, "reject")}
+                                onClick={() =>
+                                  setDecision({ user: account, action: "reject" })
+                                }
                               >
                                 <X className="h-3.5 w-3.5" />
                                 Reject
@@ -226,7 +258,13 @@ export function UserManagementPage() {
           </>
         )}
       </Card>
+
+      <UserApprovalConfirmModal
+        decision={decision}
+        isSubmitting={approveMutation.isPending || rejectMutation.isPending}
+        onClose={() => setDecision(null)}
+        onConfirm={handleConfirmDecision}
+      />
     </div>
   );
 }
-

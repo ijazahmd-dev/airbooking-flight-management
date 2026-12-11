@@ -39,7 +39,7 @@ export function LoginPage() {
       if (fromPath) {
         navigate(fromPath, { replace: true });
       } else if (user.role === "ADMIN") {
-        navigate("/admin/approvals", { replace: true });
+        navigate("/admin/dashboard", { replace: true });
       } else {
         navigate("/dashboard", { replace: true });
       }

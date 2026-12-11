@@ -18,6 +18,7 @@ import {
   formatFlightDuration,
 } from "@/utils/formatters";
 import { FlightStatusBadge } from "../components/FlightStatusBadge";
+import { FlightStatusPanel } from "../components/FlightStatusPanel";
 import { useFlightDetail } from "../hooks/useFlights";
 
 export function FlightDetailsPage() {
@@ -198,6 +199,8 @@ export function FlightDetailsPage() {
           </p>
         )}
       </Card>
+
+      <FlightStatusPanel flightId={flight.id} />
     </div>
   );
 }

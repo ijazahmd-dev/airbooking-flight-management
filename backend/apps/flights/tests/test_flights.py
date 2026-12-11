@@ -301,6 +301,12 @@ class FlightManagementAndSearchTests(APITestCase):
         )
         self.assertEqual(res_bad.status_code, status.HTTP_400_BAD_REQUEST)
 
+        # min_seats availability filter
+        res_seats = self.client.get(self.public_list_url, {"min_seats": 50})
+        self.assertEqual(res_seats.status_code, status.HTTP_200_OK)
+        self.assertEqual(res_seats.data["count"], 1)
+        self.assertEqual(res_seats.data["results"][0]["flight_number"], "6E204")
+
     def test_pagination_and_ordering(self) -> None:
         res_p1 = self.client.get(
             self.public_list_url,

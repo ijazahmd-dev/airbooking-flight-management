@@ -13,7 +13,7 @@ export function PublicOnlyRoute() {
   if (user && user.approval_status === "APPROVED") {
     return (
       <Navigate
-        to={user.role === "ADMIN" ? "/admin/approvals" : "/dashboard"}
+        to={user.role === "ADMIN" ? "/admin/dashboard" : "/dashboard"}
         replace
       />
     );
