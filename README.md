@@ -153,3 +153,46 @@ npm run dev
 - **ReDoc**: `http://localhost:8000/api/redoc/`
 - **OpenAPI Schema**: `http://localhost:8000/api/schema/`
 - **Django Admin**: `http://localhost:8000/admin/`
+
+---
+
+## Flight API Endpoints & Search Examples
+
+*(No new environment variables were added in Phase 3.)*
+
+### Public Flight Endpoints
+
+- `GET /api/flights/` (alias: `GET /api/flights/search/`) — Public paginated search excluding `CANCELLED` flights.
+- `GET /api/flights/{id}/` — Public flight detail view.
+
+#### Search Parameters
+
+| Parameter | Type | Description |
+| :--- | :--- | :--- |
+| `origin` | string | Matches origin IATA (`COK`) or airport name (`Cochin`) |
+| `destination` | string | Matches destination IATA (`DEL`) or airport name (`Delhi`) |
+| `departure_date` | `YYYY-MM-DD` | Filters flights departing on that date (timezone-aware) |
+| `return_date` | `YYYY-MM-DD` | Accepted/validated for search compatibility |
+| `min_price` / `max_price` | decimal | Ticket price range filters (`min_price <= max_price`) |
+| `airline` | string | Matches airline IATA (`AI`) or airline name (`Air India`) |
+| `status` | enum | `SCHEDULED`, `ON_TIME`, `DELAYED`, `BOARDING`, `DEPARTED`, `LANDED` |
+| `ordering` | enum | `departure_time`, `-departure_time`, `ticket_price`, `-ticket_price`, `-available_seats`, `arrival_time` |
+| `page` / `page_size` | integer | Pagination controls (`page_size` max `50`) |
+
+Example request:
+
+```bash
+curl "http://localhost:8000/api/flights/?origin=COK&destination=DEL&departure_date=2026-12-20&min_price=100&max_price=250&ordering=ticket_price&page=1&page_size=10"
+```
+
+### Admin Flight Management Endpoints
+
+Requires an approved `ADMIN` Bearer token:
+
+- `GET /api/admin/flights/` — List/filter/search all flights (including `CANCELLED`).
+- `POST /api/admin/flights/` — Create a new flight (`available_seats` defaults to `total_seats`).
+- `GET /api/admin/flights/{id}/` — Retrieve full admin flight record.
+- `PATCH /api/admin/flights/{id}/` — Partially update flight details or status.
+- `DELETE /api/admin/flights/{id}/` — Delete flight (`409 Conflict` if associated bookings exist).
+
+In the UI, sign in as an admin (`admin@airbooking.local` via `python manage.py seed_admin`) and open **Manage Flights** (`/admin/flights`) to add, edit, filter, or delete flights.

@@ -2,6 +2,7 @@ import { Navigate, Route, Routes } from "react-router-dom";
 
 import { AppShell } from "@/components/layout/AppShell";
 import { LoadingScreen } from "@/components/shared/LoadingScreen";
+import { AdminFlightsPage } from "@/features/admin/pages/AdminFlightsPage";
 import { PendingApprovalsPage } from "@/features/admin/pages/PendingApprovalsPage";
 import { UserManagementPage } from "@/features/admin/pages/UserManagementPage";
 import { useAuth } from "@/features/auth/context/AuthContext";
@@ -11,6 +12,8 @@ import { ProfilePage } from "@/features/auth/pages/ProfilePage";
 import { RegisterPage } from "@/features/auth/pages/RegisterPage";
 import { RejectedAccountPage } from "@/features/auth/pages/RejectedAccountPage";
 import { UserDashboardPage } from "@/features/auth/pages/UserDashboardPage";
+import { FlightDetailsPage } from "@/features/flights/pages/FlightDetailsPage";
+import { FlightSearchPage } from "@/features/flights/pages/FlightSearchPage";
 import { AdminRoute, ProtectedRoute, PublicOnlyRoute } from "./RouteGuards";
 
 function RootRedirect() {
@@ -19,7 +22,7 @@ function RootRedirect() {
     return <LoadingScreen />;
   }
   if (!user) {
-    return <Navigate to="/login" replace />;
+    return <Navigate to="/flights" replace />;
   }
   if (user.approval_status === "PENDING") {
     return <Navigate to="/pending-approval" replace />;
@@ -41,6 +44,10 @@ export function AppRouter() {
       <Routes>
         <Route path="/" element={<RootRedirect />} />
 
+        {/* Public Flight Search & Details */}
+        <Route path="/flights" element={<FlightSearchPage />} />
+        <Route path="/flights/:id" element={<FlightDetailsPage />} />
+
         <Route element={<PublicOnlyRoute />}>
           <Route path="/login" element={<LoginPage />} />
           <Route path="/register" element={<RegisterPage />} />
@@ -57,6 +64,7 @@ export function AppRouter() {
         <Route element={<AdminRoute />}>
           <Route path="/admin/approvals" element={<PendingApprovalsPage />} />
           <Route path="/admin/users" element={<UserManagementPage />} />
+          <Route path="/admin/flights" element={<AdminFlightsPage />} />
         </Route>
 
         <Route path="*" element={<Navigate to="/" replace />} />

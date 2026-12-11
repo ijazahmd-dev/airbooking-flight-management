@@ -22,13 +22,14 @@ export function AppShell({ children }: AppShellProps) {
   const [loggingOut, setLoggingOut] = useState(false);
   const navigate = useNavigate();
 
-  const navItems: NavItem[] = [];
+  const navItems: NavItem[] = [{ to: "/flights", label: "Flights" }];
   if (isAuthenticated && isApproved) {
     navItems.push({ to: "/dashboard", label: "Dashboard" });
     navItems.push({ to: "/profile", label: "Profile" });
     if (isAdmin) {
       navItems.push({ to: "/admin/approvals", label: "Pending Approvals" });
       navItems.push({ to: "/admin/users", label: "Users" });
+      navItems.push({ to: "/admin/flights", label: "Manage Flights" });
     }
   } else {
     navItems.push({ to: "/login", label: "Sign In" });
@@ -52,7 +53,7 @@ export function AppShell({ children }: AppShellProps) {
       ? isAdmin
         ? "/admin/approvals"
         : "/dashboard"
-      : "/login";
+      : "/flights";
 
   return (
     <div className="flex min-h-screen flex-col bg-slate-50 text-slate-900">
