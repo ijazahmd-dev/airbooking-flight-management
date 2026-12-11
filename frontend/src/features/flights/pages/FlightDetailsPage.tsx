@@ -4,8 +4,8 @@ import {
   ArrowRight,
   Calendar,
   Clock,
-  Info,
   Plane,
+  Ticket,
   Users,
 } from "lucide-react";
 import { Link, useParams } from "react-router-dom";
@@ -166,11 +166,37 @@ export function FlightDetailsPage() {
         </div>
       </Card>
 
-      <Card className="flex items-start gap-3 border-sky-200 bg-sky-50/70 p-4 text-sm text-sky-900">
-        <Info className="mt-0.5 h-5 w-5 shrink-0 text-sky-600" />
-        <p>
-          Seat reservation and simulated booking checkout will be available in Phase 4.
-        </p>
+      <Card className="flex flex-wrap items-center justify-between gap-4 border-sky-200 bg-sky-50/60 p-5">
+        {flight.available_seats > 0 &&
+        !["CANCELLED", "DEPARTED", "LANDED"].includes(flight.flight_status) &&
+        new Date(flight.departure_time).getTime() > Date.now() ? (
+          <>
+            <div className="space-y-0.5">
+              <p className="text-sm font-semibold text-slate-900">
+                Ready to reserve seats on {flight.flight_number}?
+              </p>
+              <p className="text-xs text-slate-600">
+                {flight.available_seats} seat(s) available at{" "}
+                {formatCurrency(flight.ticket_price)} per passenger.
+              </p>
+            </div>
+            <Link
+              to={`/flights/${flight.id}/book`}
+              className="inline-flex items-center gap-2 rounded-lg bg-sky-600 px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-sky-700"
+            >
+              <Ticket className="h-4 w-4" />
+              Book This Flight
+            </Link>
+          </>
+        ) : (
+          <p className="text-sm font-medium text-slate-700">
+            This flight is currently unavailable for booking (
+            {flight.available_seats === 0
+              ? "sold out"
+              : flight.flight_status.toLowerCase()}
+            ).
+          </p>
+        )}
       </Card>
     </div>
   );

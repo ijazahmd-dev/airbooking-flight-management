@@ -196,3 +196,57 @@ Requires an approved `ADMIN` Bearer token:
 - `DELETE /api/admin/flights/{id}/` — Delete flight (`409 Conflict` if associated bookings exist).
 
 In the UI, sign in as an admin (`admin@airbooking.local` via `python manage.py seed_admin`) and open **Manage Flights** (`/admin/flights`) to add, edit, filter, or delete flights.
+
+---
+
+## Booking & Simulated Payment Workflow
+
+### Booking Status Lifecycle
+
+1. `PENDING_PAYMENT`: Created by `POST /api/bookings/` inside `transaction.atomic()` with `select_for_update()` locking the flight row, deducting `available_seats`, snapshotting `unit_price`, and computing `total_amount` on the server.
+2. `CONFIRMED`: Reached when `POST /api/bookings/{id}/pay/` completes with simulated `SUCCESS`. Reserved seats remain deducted.
+3. `FAILED`: Reached when simulated payment fails (`Payment.payment_status = FAILED`). Reserved seats are restored atomically (`seats_restored = True`).
+4. `CANCELLED`: Reached when an eligible `PENDING_PAYMENT` or upcoming `CONFIRMED` booking is cancelled via `POST /api/bookings/{id}/cancel/` (or auto-expired after 15 minutes unpaid by the optional Celery task `expire_unpaid_booking`). Seats are restored atomically once.
+
+### Simulated Payment Design
+
+- No external payment gateway (Stripe/Razorpay) is integrated.
+- The frontend selects only `payment_method` (`CARD`, `UPI`, `NET_BANKING`, `WALLET`) and **cannot** submit payment outcomes or booking statuses.
+- Payment outcome is evaluated exclusively by `_evaluate_simulated_payment()` in `backend/apps/bookings/services.py` (succeeding for valid active reservations by default, and supporting controlled service-level `outcome_override` in automated tests).
+- **Testing success & failure**:
+  - Live UI / API (`POST /api/bookings/{id}/pay/`): tests the standard simulated `SUCCESS` flow end-to-end.
+  - Automated backend tests (`apps.bookings.tests.test_bookings`): tests both `SUCCESS` and controlled `FAILED` outcomes, seat restoration, idempotency, cancellation rules, and concurrent overbooking prevention.
+
+### Booking API Endpoints
+
+All booking endpoints require an approved user JWT Bearer token (and admins can access/manage all bookings).
+
+- `POST /api/bookings/` — Reserve seats and create a `PENDING_PAYMENT` booking.
+- `GET /api/bookings/` — List user's own bookings (admins retrieve all unless `mine=true`). Supports filtering by `booking_status`, `payment_status`, `trip_type` (`upcoming` / `past`), `departure_from`, `departure_to`, `search`, `ordering`, `page`, and `page_size`.
+- `GET /api/bookings/{id}/` — Retrieve booking, flight snapshot, passenger info, `can_cancel`, and payment details.
+- `POST /api/bookings/{id}/pay/` — Process simulated payment (`CARD`, `UPI`, `NET_BANKING`, `WALLET`).
+- `POST /api/bookings/{id}/cancel/` — Cancel eligible booking and restore seats atomically.
+- `GET /api/admin/bookings/` — Administrator-only paginated listing of all platform bookings with the same filtering, sorting, and search parameters (including passenger email/name and booking reference).
+
+### My Trips & Admin Booking Management UI
+
+- **My Trips (`/my-trips`)**: Authenticated approved users can switch between *All Bookings*, *Upcoming Trips*, *Past Trips*, *Pending Payment*, *Cancelled*, and *Failed*, filter by payment status or departure dates, jump to pending payment checkout, open **Booking Details (`/my-trips/:id`)**, or cancel eligible bookings with a confirmation dialog.
+- **Admin Booking Management (`/admin/bookings`)**: Administrators can search by booking reference, passenger email, or flight number, filter by booking/payment status or timeframe, and inspect read-only booking and payment records without altering financial snapshots.
+
+Example create & pay requests:
+
+```bash
+# 1. Create booking
+curl -X POST http://localhost:8000/api/bookings/ \
+  -H "Authorization: Bearer <ACCESS_TOKEN>" \
+  -H "Content-Type: application/json" \
+  -d '{"flight":"<FLIGHT_UUID>","seats":2}'
+
+# 2. Simulated payment
+curl -X POST http://localhost:8000/api/bookings/<BOOKING_UUID>/pay/ \
+  -H "Authorization: Bearer <ACCESS_TOKEN>" \
+  -H "Content-Type: application/json" \
+  -d '{"payment_method":"CARD"}'
+```
+
+*(Limitations: Simulated payment does not connect to a real processor; full "My Trips" listing and advanced trip management UI are scheduled for Phase 5.)*

@@ -24,12 +24,14 @@ export function AppShell({ children }: AppShellProps) {
 
   const navItems: NavItem[] = [{ to: "/flights", label: "Flights" }];
   if (isAuthenticated && isApproved) {
+    navItems.push({ to: "/my-trips", label: "My Trips" });
     navItems.push({ to: "/dashboard", label: "Dashboard" });
     navItems.push({ to: "/profile", label: "Profile" });
     if (isAdmin) {
-      navItems.push({ to: "/admin/approvals", label: "Pending Approvals" });
+      navItems.push({ to: "/admin/approvals", label: "Approvals" });
       navItems.push({ to: "/admin/users", label: "Users" });
-      navItems.push({ to: "/admin/flights", label: "Manage Flights" });
+      navItems.push({ to: "/admin/flights", label: "Flights Admin" });
+      navItems.push({ to: "/admin/bookings", label: "Bookings Admin" });
     }
   } else {
     navItems.push({ to: "/login", label: "Sign In" });

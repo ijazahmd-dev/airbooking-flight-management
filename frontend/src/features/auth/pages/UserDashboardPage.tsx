@@ -1,4 +1,4 @@
-import { CheckCircle2, Plane, ShieldCheck, UserCircle2 } from "lucide-react";
+import { Briefcase, CheckCircle2, Plane, ShieldCheck, UserCircle2 } from "lucide-react";
 import { Link } from "react-router-dom";
 
 import { ApprovalStatusBadge, RoleBadge } from "@/components/shared/StatusBadge";
@@ -33,6 +33,13 @@ export function UserDashboardPage() {
             >
               <Plane className="h-4 w-4" />
               Search Flights
+            </Link>
+            <Link
+              to="/my-trips"
+              className="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+            >
+              <Briefcase className="h-4 w-4" />
+              My Trips
             </Link>
             <Link
               to="/profile"
