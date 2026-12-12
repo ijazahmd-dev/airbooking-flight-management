@@ -3,6 +3,8 @@ import type { PaginatedResponse } from "@/types/api";
 import type {
   FlightSearchParams,
   FlightStatusTelemetry,
+  FlightSuggestionItem,
+  FlightSuggestionType,
   PublicFlight,
 } from "../types/flight.types";
 
@@ -45,5 +47,17 @@ export async function fetchFlightStatus(
     { params: refresh ? { refresh: true } : undefined },
   );
   return response.data;
+}
+
+export async function fetchFlightSuggestions(
+  type: FlightSuggestionType,
+  q: string,
+  limit = 8,
+): Promise<FlightSuggestionItem[]> {
+  const response = await apiClient.get<{ results: FlightSuggestionItem[] }>(
+    "/flights/suggestions/",
+    { params: { type, q: q.trim(), limit } },
+  );
+  return response.data.results;
 }
 

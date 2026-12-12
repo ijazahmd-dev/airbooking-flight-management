@@ -5,7 +5,6 @@ import { useForm } from "react-hook-form";
 import { z } from "zod";
 
 import { Button } from "@/components/ui/Button";
-import { Input } from "@/components/ui/Input";
 import type {
   AdminFlight,
   AdminFlightPayload,
@@ -102,6 +101,14 @@ interface FlightFormModalProps {
   isSubmitting: boolean;
   onClose: () => void;
   onSubmit: (payload: AdminFlightPayload) => Promise<void>;
+}
+
+function getFieldClassName(hasError?: string): string {
+  return `block w-full rounded-xl border bg-[#FAFBFB] px-3.5 py-2 text-sm text-[#1E2C35] placeholder:text-[#9AAAB5] transition focus:bg-white focus:outline-none focus:ring-2 ${
+    hasError
+      ? "border-rose-400 focus:border-rose-500 focus:ring-rose-200"
+      : "border-[#D5E0E6] focus:border-[#5C7A8C] focus:ring-[#D5E0E6]"
+  }`;
 }
 
 export function FlightFormModal({
@@ -209,145 +216,320 @@ export function FlightFormModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-xs">
-      <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-slate-200 bg-white shadow-xl">
-        <div className="flex items-center justify-between border-b border-slate-200 px-6 py-4">
-          <h2 className="text-lg font-bold text-slate-900">
-            {editingFlight ? `Edit Flight ${editingFlight.flight_number}` : "Add New Flight"}
-          </h2>
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="flight-form-title"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#1E2C35]/55 p-4 backdrop-blur-xs"
+    >
+      <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-3xl border border-[#D5E0E6] bg-white shadow-xl">
+        <div className="flex items-start justify-between border-b border-[#E6EDF1] bg-[#F8FAFB] px-6 py-5">
+          <div>
+            <span className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[#5C7A8C]">
+              Flight Inventory Editor
+            </span>
+            <h2
+              id="flight-form-title"
+              className="font-serif-display text-2xl font-semibold text-[#1E2C35]"
+            >
+              {editingFlight
+                ? `Edit Flight ${editingFlight.flight_number}`
+                : "Add New Flight"}
+            </h2>
+          </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close modal"
-            className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-800"
+            className="rounded-full border border-[#D5E0E6] bg-white p-1.5 text-[#5E717D] transition hover:bg-[#EEF2F4] hover:text-[#1E2C35]"
           >
-            <X className="h-5 w-5" />
+            <X className="h-4 w-4" />
           </button>
         </div>
 
-        <form onSubmit={handleSubmit(handleFormSubmit)} className="space-y-4 p-6" noValidate>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Input
-              label="Flight Number"
-              placeholder="AI101"
-              error={errors.flight_number?.message}
-              {...register("flight_number")}
-            />
-            <Input
-              label="Airline Name"
-              placeholder="Air India"
-              error={errors.airline?.message}
-              {...register("airline")}
-            />
-            <Input
-              label="Airline IATA (optional)"
-              placeholder="AI"
-              error={errors.airline_iata?.message}
-              {...register("airline_iata")}
-            />
-            <Input
-              label="Flight IATA (optional)"
-              placeholder="AI101"
-              error={errors.flight_iata?.message}
-              {...register("flight_iata")}
-            />
-          </div>
+        <form
+          onSubmit={handleSubmit(handleFormSubmit)}
+          className="space-y-6 p-6"
+          noValidate
+        >
+          {/* Section 1: Carrier & Identifiers */}
+          <div className="space-y-3">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#5C7A8C]">
+              Carrier &amp; Flight Identifiers
+            </p>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="space-y-1">
+                <label className="block text-xs font-medium text-[#4D616E]">
+                  Flight Number
+                </label>
+                <input
+                  placeholder="AI101"
+                  className={getFieldClassName(errors.flight_number?.message)}
+                  {...register("flight_number")}
+                />
+                {errors.flight_number?.message && (
+                  <p className="text-xs text-rose-600">
+                    {errors.flight_number.message}
+                  </p>
+                )}
+              </div>
 
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Input
-              label="Origin Airport"
-              placeholder="Cochin International Airport"
-              error={errors.origin?.message}
-              {...register("origin")}
-            />
-            <Input
-              label="Origin IATA"
-              placeholder="COK"
-              error={errors.origin_iata?.message}
-              {...register("origin_iata")}
-            />
-            <Input
-              label="Destination Airport"
-              placeholder="Indira Gandhi International Airport"
-              error={errors.destination?.message}
-              {...register("destination")}
-            />
-            <Input
-              label="Destination IATA"
-              placeholder="DEL"
-              error={errors.destination_iata?.message}
-              {...register("destination_iata")}
-            />
-          </div>
+              <div className="space-y-1">
+                <label className="block text-xs font-medium text-[#4D616E]">
+                  Airline Name
+                </label>
+                <input
+                  placeholder="Air India"
+                  className={getFieldClassName(errors.airline?.message)}
+                  {...register("airline")}
+                />
+                {errors.airline?.message && (
+                  <p className="text-xs text-rose-600">
+                    {errors.airline.message}
+                  </p>
+                )}
+              </div>
 
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Input
-              label="Departure Date & Time"
-              type="datetime-local"
-              error={errors.departure_time?.message}
-              {...register("departure_time")}
-            />
-            <Input
-              label="Arrival Date & Time"
-              type="datetime-local"
-              error={errors.arrival_time?.message}
-              {...register("arrival_time")}
-            />
-          </div>
+              <div className="space-y-1">
+                <label className="block text-xs font-medium text-[#4D616E]">
+                  Airline IATA (optional)
+                </label>
+                <input
+                  placeholder="AI"
+                  className={getFieldClassName(errors.airline_iata?.message)}
+                  {...register("airline_iata")}
+                />
+                {errors.airline_iata?.message && (
+                  <p className="text-xs text-rose-600">
+                    {errors.airline_iata.message}
+                  </p>
+                )}
+              </div>
 
-          <div className="grid gap-4 sm:grid-cols-4">
-            <Input
-              label="Price (USD)"
-              type="number"
-              step="0.01"
-              min="0.01"
-              placeholder="145.00"
-              error={errors.ticket_price?.message}
-              {...register("ticket_price")}
-            />
-            <Input
-              label="Total Seats"
-              type="number"
-              min="1"
-              error={errors.total_seats?.message}
-              {...register("total_seats")}
-            />
-            <Input
-              label="Available Seats"
-              type="number"
-              min="0"
-              error={errors.available_seats?.message}
-              {...register("available_seats")}
-            />
-            <div className="space-y-1.5">
-              <label
-                htmlFor="flight_status"
-                className="block text-sm font-medium text-slate-700"
-              >
-                Status
-              </label>
-              <select
-                id="flight_status"
-                className="block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-200"
-                {...register("flight_status")}
-              >
-                {FLIGHT_STATUSES.map((st) => (
-                  <option key={st} value={st}>
-                    {st.replace("_", " ")}
-                  </option>
-                ))}
-              </select>
-              {errors.flight_status?.message && (
-                <p className="text-xs text-rose-600">{errors.flight_status.message}</p>
-              )}
+              <div className="space-y-1">
+                <label className="block text-xs font-medium text-[#4D616E]">
+                  Flight IATA (optional)
+                </label>
+                <input
+                  placeholder="AI101"
+                  className={getFieldClassName(errors.flight_iata?.message)}
+                  {...register("flight_iata")}
+                />
+                {errors.flight_iata?.message && (
+                  <p className="text-xs text-rose-600">
+                    {errors.flight_iata.message}
+                  </p>
+                )}
+              </div>
             </div>
           </div>
 
-          <div className="flex justify-end gap-3 border-t border-slate-200 pt-4">
-            <Button type="button" variant="secondary" onClick={onClose}>
+          {/* Section 2: Route & Airports */}
+          <div className="space-y-3 border-t border-[#E6EDF1] pt-5">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#5C7A8C]">
+              Route &amp; Airports
+            </p>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="space-y-1">
+                <label className="block text-xs font-medium text-[#4D616E]">
+                  Origin Airport
+                </label>
+                <input
+                  placeholder="Cochin International Airport"
+                  className={getFieldClassName(errors.origin?.message)}
+                  {...register("origin")}
+                />
+                {errors.origin?.message && (
+                  <p className="text-xs text-rose-600">
+                    {errors.origin.message}
+                  </p>
+                )}
+              </div>
+
+              <div className="space-y-1">
+                <label className="block text-xs font-medium text-[#4D616E]">
+                  Origin IATA
+                </label>
+                <input
+                  placeholder="COK"
+                  className={getFieldClassName(errors.origin_iata?.message)}
+                  {...register("origin_iata")}
+                />
+                {errors.origin_iata?.message && (
+                  <p className="text-xs text-rose-600">
+                    {errors.origin_iata.message}
+                  </p>
+                )}
+              </div>
+
+              <div className="space-y-1">
+                <label className="block text-xs font-medium text-[#4D616E]">
+                  Destination Airport
+                </label>
+                <input
+                  placeholder="Indira Gandhi International Airport"
+                  className={getFieldClassName(errors.destination?.message)}
+                  {...register("destination")}
+                />
+                {errors.destination?.message && (
+                  <p className="text-xs text-rose-600">
+                    {errors.destination.message}
+                  </p>
+                )}
+              </div>
+
+              <div className="space-y-1">
+                <label className="block text-xs font-medium text-[#4D616E]">
+                  Destination IATA
+                </label>
+                <input
+                  placeholder="DEL"
+                  className={getFieldClassName(errors.destination_iata?.message)}
+                  {...register("destination_iata")}
+                />
+                {errors.destination_iata?.message && (
+                  <p className="text-xs text-rose-600">
+                    {errors.destination_iata.message}
+                  </p>
+                )}
+              </div>
+            </div>
+          </div>
+
+          {/* Section 3: Schedule, Capacity & Status */}
+          <div className="space-y-3 border-t border-[#E6EDF1] pt-5">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#5C7A8C]">
+              Schedule, Pricing &amp; Capacity
+            </p>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="space-y-1">
+                <label className="block text-xs font-medium text-[#4D616E]">
+                  Departure Date &amp; Time
+                </label>
+                <input
+                  type="datetime-local"
+                  className={getFieldClassName(errors.departure_time?.message)}
+                  {...register("departure_time")}
+                />
+                {errors.departure_time?.message && (
+                  <p className="text-xs text-rose-600">
+                    {errors.departure_time.message}
+                  </p>
+                )}
+              </div>
+
+              <div className="space-y-1">
+                <label className="block text-xs font-medium text-[#4D616E]">
+                  Arrival Date &amp; Time
+                </label>
+                <input
+                  type="datetime-local"
+                  className={getFieldClassName(errors.arrival_time?.message)}
+                  {...register("arrival_time")}
+                />
+                {errors.arrival_time?.message && (
+                  <p className="text-xs text-rose-600">
+                    {errors.arrival_time.message}
+                  </p>
+                )}
+              </div>
+            </div>
+
+            <div className="grid gap-4 sm:grid-cols-4">
+              <div className="space-y-1">
+                <label className="block text-xs font-medium text-[#4D616E]">
+                  Price (USD)
+                </label>
+                <input
+                  type="number"
+                  step="0.01"
+                  min="0.01"
+                  placeholder="145.00"
+                  className={getFieldClassName(errors.ticket_price?.message)}
+                  {...register("ticket_price")}
+                />
+                {errors.ticket_price?.message && (
+                  <p className="text-xs text-rose-600">
+                    {errors.ticket_price.message}
+                  </p>
+                )}
+              </div>
+
+              <div className="space-y-1">
+                <label className="block text-xs font-medium text-[#4D616E]">
+                  Total Seats
+                </label>
+                <input
+                  type="number"
+                  min="1"
+                  className={getFieldClassName(errors.total_seats?.message)}
+                  {...register("total_seats")}
+                />
+                {errors.total_seats?.message && (
+                  <p className="text-xs text-rose-600">
+                    {errors.total_seats.message}
+                  </p>
+                )}
+              </div>
+
+              <div className="space-y-1">
+                <label className="block text-xs font-medium text-[#4D616E]">
+                  Available Seats
+                </label>
+                <input
+                  type="number"
+                  min="0"
+                  className={getFieldClassName(errors.available_seats?.message)}
+                  {...register("available_seats")}
+                />
+                {errors.available_seats?.message && (
+                  <p className="text-xs text-rose-600">
+                    {errors.available_seats.message}
+                  </p>
+                )}
+              </div>
+
+              <div className="space-y-1">
+                <label
+                  htmlFor="flight_status"
+                  className="block text-xs font-medium text-[#4D616E]"
+                >
+                  Status
+                </label>
+                <select
+                  id="flight_status"
+                  className={getFieldClassName(errors.flight_status?.message)}
+                  {...register("flight_status")}
+                >
+                  {FLIGHT_STATUSES.map((st) => (
+                    <option key={st} value={st}>
+                      {st.replace("_", " ")}
+                    </option>
+                  ))}
+                </select>
+                {errors.flight_status?.message && (
+                  <p className="text-xs text-rose-600">
+                    {errors.flight_status.message}
+                  </p>
+                )}
+              </div>
+            </div>
+          </div>
+
+          <div className="flex justify-end gap-2.5 border-t border-[#E6EDF1] pt-5">
+            <Button
+              type="button"
+              variant="secondary"
+              className="rounded-full px-5"
+              onClick={onClose}
+            >
               Cancel
             </Button>
-            <Button type="submit" isLoading={isSubmitting}>
+            <Button
+              type="submit"
+              className="rounded-full px-6"
+              isLoading={isSubmitting}
+            >
               {editingFlight ? "Save Changes" : "Create Flight"}
             </Button>
           </div>
@@ -356,4 +538,3 @@ export function FlightFormModal({
     </div>
   );
 }
-

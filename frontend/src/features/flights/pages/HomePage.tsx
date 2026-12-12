@@ -21,13 +21,38 @@ import {
   formatTimeShort,
 } from "@/utils/formatters";
 import { FlightStatusBadge } from "../components/FlightStatusBadge";
+import { FlightSuggestionInput } from "../components/FlightSuggestionInput";
 import { useSearchFlights } from "../hooks/useFlights";
 
 const POPULAR_ROUTES = [
-  { origin: "COK", destination: "DEL", label: "Kochi to Delhi" },
-  { origin: "BOM", destination: "DEL", label: "Mumbai to Delhi" },
-  { origin: "COK", destination: "DXB", label: "Kochi to Dubai" },
-  { origin: "DEL", destination: "LHR", label: "Delhi to London" },
+  {
+    origin: "COK",
+    destination: "DEL",
+    title: "Kochi to Delhi",
+    subtitle: "Capital Corridor",
+    duration: "~3h 15m",
+  },
+  {
+    origin: "BOM",
+    destination: "DEL",
+    title: "Mumbai to Delhi",
+    subtitle: "Business Express",
+    duration: "~2h 15m",
+  },
+  {
+    origin: "COK",
+    destination: "DXB",
+    title: "Kochi to Dubai",
+    subtitle: "Arabian Gulf Link",
+    duration: "~4h 05m",
+  },
+  {
+    origin: "DEL",
+    destination: "LHR",
+    title: "Delhi to London",
+    subtitle: "Atlantic Long-Haul",
+    duration: "~9h 20m",
+  },
 ];
 
 const PLATFORM_PILLARS = [
@@ -86,6 +111,8 @@ export function HomePage() {
     ordering: "departure_time",
   });
 
+  const spotlightFlight = featuredFlights?.results?.[0] ?? null;
+
   const handleQuickSearch = (event: FormEvent) => {
     event.preventDefault();
     const params = new URLSearchParams();
@@ -109,7 +136,7 @@ export function HomePage() {
 
   return (
     <div className="bg-[#F6F8F9] text-[#1E2C35]">
-      {/* 1. Classic Minimalist Hero with Background Image & Overlay Typography */}
+      {/* 1. Classic Minimalist Hero with Background Image, Editorial Split & Quick Search */}
       <section className="relative isolate overflow-hidden border-b border-[#D5E0E6]">
         <img
           src="/images/hero-mist.jpg"
@@ -121,97 +148,210 @@ export function HomePage() {
           className="absolute inset-0 -z-10"
           style={{
             background:
-              "linear-gradient(108deg, rgba(244,247,249,0.94) 0%, rgba(223,234,240,0.84) 44%, rgba(124,155,174,0.34) 100%)",
+              "linear-gradient(108deg, rgba(244,247,249,0.95) 0%, rgba(223,234,240,0.84) 48%, rgba(110,143,163,0.34) 100%)",
           }}
         />
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-28 bg-gradient-to-t from-[#F6F8F9] to-transparent"
+          className="pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-32 bg-gradient-to-t from-[#F6F8F9] to-transparent"
         />
 
-        <div className="mx-auto max-w-7xl px-4 pb-16 pt-14 sm:px-6 sm:pb-24 sm:pt-20 lg:px-8">
-          <div className="max-w-2xl space-y-6">
-            <div className="inline-flex items-center gap-2 rounded-full border border-white/80 bg-white/60 px-4 py-1.5 text-[11px] font-semibold uppercase tracking-[0.2em] text-[#334856] backdrop-blur-md">
-              <Sparkles className="h-3.5 w-3.5 text-[#5C7A8C]" />
-              Classic Flight Reservations
+        <div className="mx-auto max-w-7xl px-4 pb-16 pt-12 sm:px-6 sm:pb-24 sm:pt-16 lg:px-8">
+          <div className="grid items-center gap-10 lg:grid-cols-12">
+            {/* Left Editorial Headline & CTAs */}
+            <div className="space-y-6 lg:col-span-7">
+              <div className="inline-flex items-center gap-2 rounded-full border border-white/85 bg-white/65 px-4 py-1.5 text-[11px] font-semibold uppercase tracking-[0.2em] text-[#334856] shadow-xs backdrop-blur-md">
+                <Sparkles className="h-3.5 w-3.5 text-[#5C7A8C]" />
+                Classic Flight Reservations
+              </div>
+
+              <h1 className="font-serif-display text-4xl font-semibold leading-[1.06] tracking-tight text-[#1E2C35] sm:text-5xl lg:text-[3.5rem]">
+                Quiet precision for every journey above the horizon.
+              </h1>
+
+              <p className="max-w-xl text-base leading-relaxed text-[#485C68] sm:text-lg">
+                Thoughtfully crafted air travel booking—pairing live AirLabs
+                route telemetry with concurrency-safe seat reservations and
+                serene itinerary management.
+              </p>
+
+              <div className="flex flex-wrap items-center gap-3 pt-1">
+                <Link
+                  to="/flights"
+                  className="inline-flex items-center gap-2 rounded-full bg-[#334856] px-6 py-3 text-sm font-medium tracking-wide text-white shadow-sm transition hover:bg-[#273843]"
+                >
+                  Explore Flights
+                  <ArrowRight className="h-4 w-4" />
+                </Link>
+
+                <Link
+                  to={secondaryCta.to}
+                  className="inline-flex items-center gap-2 rounded-full border border-[#9CB5C4]/80 bg-white/60 px-6 py-3 text-sm font-medium tracking-wide text-[#1E2C35] backdrop-blur-md transition hover:bg-white/90"
+                >
+                  {secondaryCta.label}
+                </Link>
+
+                {!isAuthenticated && (
+                  <Link
+                    to="/register"
+                    className="px-3 py-2 text-sm font-medium text-[#334856] underline decoration-[#9CB5C4] underline-offset-4 transition hover:text-[#1E2C35]"
+                  >
+                    Request Membership
+                  </Link>
+                )}
+              </div>
+
+              <div className="flex flex-wrap items-center gap-6 border-t border-[#C9D6DE]/75 pt-5 text-xs text-[#4F6370]">
+                <div>
+                  <span className="block font-serif-display text-xl font-semibold text-[#1E2C35]">
+                    AirLabs v9
+                  </span>
+                  <span>Live schedule sync</span>
+                </div>
+                <span className="h-7 w-px bg-[#C9D6DE]" aria-hidden="true" />
+                <div>
+                  <span className="block font-serif-display text-xl font-semibold text-[#1E2C35]">
+                    30-Day Horizon
+                  </span>
+                  <span>Multi-date availability</span>
+                </div>
+                <span className="h-7 w-px bg-[#C9D6DE]" aria-hidden="true" />
+                <div>
+                  <span className="block font-serif-display text-xl font-semibold text-[#1E2C35]">
+                    Row-Locked
+                  </span>
+                  <span>Atomic seat protection</span>
+                </div>
+              </div>
             </div>
 
-            <h1 className="font-serif-display text-4xl font-semibold leading-[1.08] tracking-tight text-[#1E2C35] sm:text-5xl lg:text-6xl">
-              Quiet precision for every journey above the horizon.
-            </h1>
+            {/* Right Floating Glass Departure Spotlight Card */}
+            <div className="hidden lg:col-span-5 lg:block">
+              <div className="rounded-3xl border border-white/80 bg-white/55 p-6 shadow-xl shadow-[#334856]/10 backdrop-blur-xl">
+                <div className="flex items-center justify-between border-b border-[#C9D6DE]/70 pb-3.5">
+                  <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-[#334856]">
+                    <span className="h-2 w-2 rounded-full bg-emerald-600" />
+                    Next Scheduled Departure
+                  </div>
+                  {spotlightFlight ? (
+                    <FlightStatusBadge status={spotlightFlight.flight_status} />
+                  ) : (
+                    <span className="rounded-full bg-[#E5EDF2] px-2.5 py-0.5 text-[11px] font-semibold text-[#334856]">
+                      AirLabs Synced
+                    </span>
+                  )}
+                </div>
 
-            <p className="max-w-xl text-base leading-relaxed text-[#485C68] sm:text-lg">
-              Thoughtfully designed air travel booking—combining live AirLabs
-              route schedules, concurrency-safe seat reservations, and calm trip
-              management in one refined platform.
-            </p>
+                {spotlightFlight ? (
+                  <div className="mt-5 space-y-5">
+                    <div className="flex items-baseline justify-between">
+                      <div>
+                        <p className="text-xs font-medium text-[#5E717D]">
+                          {spotlightFlight.airline}
+                        </p>
+                        <p className="font-serif-display text-3xl font-semibold text-[#1E2C35]">
+                          {spotlightFlight.flight_number}
+                        </p>
+                      </div>
+                      <div className="text-right">
+                        <p className="text-[11px] uppercase tracking-wider text-[#5E717D]">
+                          Starting Fare
+                        </p>
+                        <p className="font-serif-display text-3xl font-semibold text-[#334856]">
+                          {formatCurrency(spotlightFlight.ticket_price)}
+                        </p>
+                      </div>
+                    </div>
 
-            <div className="flex flex-wrap items-center gap-3 pt-1">
-              <Link
-                to="/flights"
-                className="inline-flex items-center gap-2 rounded-full bg-[#334856] px-6 py-3 text-sm font-medium tracking-wide text-white shadow-sm transition hover:bg-[#273843]"
-              >
-                Explore Flights
-                <ArrowRight className="h-4 w-4" />
-              </Link>
+                    <div className="flex items-center justify-between rounded-2xl border border-white/90 bg-white/65 px-4 py-3.5">
+                      <div>
+                        <p className="text-xl font-semibold text-[#1E2C35]">
+                          {spotlightFlight.origin_iata}
+                        </p>
+                        <p className="text-[11px] text-[#5E717D]">
+                          {formatTimeShort(spotlightFlight.departure_time)}
+                        </p>
+                      </div>
 
-              <Link
-                to={secondaryCta.to}
-                className="inline-flex items-center gap-2 rounded-full border border-[#9CB5C4]/80 bg-white/55 px-6 py-3 text-sm font-medium tracking-wide text-[#1E2C35] backdrop-blur-md transition hover:bg-white/85"
-              >
-                {secondaryCta.label}
-              </Link>
+                      <div className="flex flex-1 flex-col items-center px-4">
+                        <span className="text-[10px] font-medium uppercase tracking-wider text-[#5C7A8C]">
+                          {formatFlightDuration(spotlightFlight.duration_minutes)}
+                        </span>
+                        <div className="mt-1 flex w-full items-center gap-1.5">
+                          <span className="h-1.5 w-1.5 rounded-full bg-[#7C9BAE]" />
+                          <span className="h-px flex-1 border-t border-dashed border-[#7C9BAE]" />
+                          <Plane className="h-3.5 w-3.5 text-[#334856]" />
+                          <span className="h-px flex-1 border-t border-dashed border-[#7C9BAE]" />
+                          <span className="h-1.5 w-1.5 rounded-full bg-[#334856]" />
+                        </div>
+                      </div>
 
-              {!isAuthenticated && (
-                <Link
-                  to="/register"
-                  className="px-3 py-2 text-sm font-medium text-[#334856] underline decoration-[#9CB5C4] underline-offset-4 transition hover:text-[#1E2C35]"
-                >
-                  Request Membership
-                </Link>
-              )}
+                      <div className="text-right">
+                        <p className="text-xl font-semibold text-[#1E2C35]">
+                          {spotlightFlight.destination_iata}
+                        </p>
+                        <p className="text-[11px] text-[#5E717D]">
+                          {formatTimeShort(spotlightFlight.arrival_time)}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center justify-between text-xs text-[#485C68]">
+                      <span>
+                        {formatDateShort(spotlightFlight.departure_time)} •{" "}
+                        {spotlightFlight.available_seats} seats open
+                      </span>
+                      <Link
+                        to={`/flights/${spotlightFlight.id}`}
+                        className="inline-flex items-center gap-1 font-semibold text-[#334856] hover:text-[#1E2C35]"
+                      >
+                        Inspect status
+                        <ArrowRight className="h-3.5 w-3.5" />
+                      </Link>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="mt-5 space-y-3 text-xs text-[#485C68]">
+                    <p className="font-serif-display text-2xl font-semibold text-[#1E2C35]">
+                      COK → DEL • Live Network
+                    </p>
+                    <p className="leading-relaxed">
+                      Search any origin and destination below to view live
+                      departures, schedules, and open seats.
+                    </p>
+                  </div>
+                )}
+              </div>
             </div>
           </div>
 
           {/* Floating Frosted Quick Search Bar */}
-          <div className="mt-12 rounded-2xl border border-white/80 bg-white/75 p-4 shadow-lg shadow-[#5C7A8C]/10 backdrop-blur-xl sm:p-6">
+          <div className="mt-12 rounded-2xl border border-white/85 bg-white/80 p-4 shadow-xl shadow-[#334856]/10 backdrop-blur-xl sm:p-6">
             <form
               onSubmit={handleQuickSearch}
               className="grid gap-4 md:grid-cols-12 md:items-end"
             >
               <div className="md:col-span-4">
-                <label
-                  htmlFor="home-origin"
-                  className="mb-1.5 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#5E717D]"
-                >
-                  <MapPin className="h-3.5 w-3.5 text-[#5C7A8C]" />
-                  Origin
-                </label>
-                <input
+                <FlightSuggestionInput
                   id="home-origin"
-                  type="text"
+                  label="Origin"
+                  type="airport"
                   value={origin}
-                  onChange={(e) => setOrigin(e.target.value)}
+                  onChange={setOrigin}
                   placeholder="COK, Kochi, Mumbai..."
-                  className="w-full rounded-xl border border-[#D5E0E6] bg-white/90 px-3.5 py-2.5 text-sm text-[#1E2C35] placeholder:text-[#8B9CA7] focus:border-[#5C7A8C] focus:outline-none focus:ring-2 focus:ring-[#C9D7DF]"
+                  icon={<MapPin className="h-3.5 w-3.5 text-[#5C7A8C]" />}
                 />
               </div>
 
               <div className="md:col-span-4">
-                <label
-                  htmlFor="home-destination"
-                  className="mb-1.5 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#5E717D]"
-                >
-                  <Compass className="h-3.5 w-3.5 text-[#5C7A8C]" />
-                  Destination
-                </label>
-                <input
+                <FlightSuggestionInput
                   id="home-destination"
-                  type="text"
+                  label="Destination"
+                  type="airport"
                   value={destination}
-                  onChange={(e) => setDestination(e.target.value)}
+                  onChange={setDestination}
                   placeholder="DEL, Delhi, London..."
-                  className="w-full rounded-xl border border-[#D5E0E6] bg-white/90 px-3.5 py-2.5 text-sm text-[#1E2C35] placeholder:text-[#8B9CA7] focus:border-[#5C7A8C] focus:outline-none focus:ring-2 focus:ring-[#C9D7DF]"
+                  icon={<Compass className="h-3.5 w-3.5 text-[#5C7A8C]" />}
                 />
               </div>
 
@@ -228,14 +368,14 @@ export function HomePage() {
                   type="date"
                   value={departureDate}
                   onChange={(e) => setDepartureDate(e.target.value)}
-                  className="w-full rounded-xl border border-[#D5E0E6] bg-white/90 px-3 py-2.5 text-sm text-[#1E2C35] focus:border-[#5C7A8C] focus:outline-none focus:ring-2 focus:ring-[#C9D7DF]"
+                  className="w-full rounded-xl border border-[#D5E0E6] bg-white px-3 py-2.5 text-sm text-[#1E2C35] focus:border-[#5C7A8C] focus:outline-none focus:ring-2 focus:ring-[#C9D7DF]"
                 />
               </div>
 
               <div className="md:col-span-2">
                 <button
                   type="submit"
-                  className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#334856] px-4 py-2.5 text-sm font-medium text-white transition hover:bg-[#273843]"
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#334856] px-4 py-2.5 text-sm font-medium text-white shadow-xs transition hover:bg-[#273843]"
                 >
                   <Search className="h-4 w-4" />
                   Search
@@ -249,7 +389,7 @@ export function HomePage() {
                 <Link
                   key={`${route.origin}-${route.destination}`}
                   to={`/flights?origin=${route.origin}&destination=${route.destination}`}
-                  className="rounded-full border border-[#D5E0E6] bg-[#F6F8F9]/90 px-3 py-1 text-xs font-medium text-[#334856] transition hover:border-[#7C9BAE] hover:bg-white"
+                  className="rounded-full border border-[#D5E0E6] bg-[#F6F8F9] px-3 py-1 text-xs font-medium text-[#334856] transition hover:border-[#7C9BAE] hover:bg-white"
                 >
                   {route.origin} → {route.destination}
                 </Link>
@@ -312,7 +452,45 @@ export function HomePage() {
         </div>
       </section>
 
-      {/* 3. Featured Live Departures */}
+      {/* 3. Signature Corridors Showcase */}
+      <section className="mx-auto max-w-7xl px-4 pt-16 sm:px-6 lg:px-8">
+        <div className="space-y-1">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#5C7A8C]">
+            Signature Network
+          </p>
+          <h2 className="font-serif-display text-3xl font-semibold text-[#1E2C35] sm:text-4xl">
+            Curated Air Corridors
+          </h2>
+        </div>
+
+        <div className="mt-7 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {POPULAR_ROUTES.map((route) => (
+            <Link
+              key={`${route.origin}-${route.destination}-card`}
+              to={`/flights?origin=${route.origin}&destination=${route.destination}`}
+              className="group relative overflow-hidden rounded-2xl border border-[#D5E0E6] bg-gradient-to-br from-white via-[#F6F8F9] to-[#E6EEF3] p-5 transition hover:border-[#7C9BAE] hover:shadow-md hover:shadow-[#5C7A8C]/10"
+            >
+              <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#5C7A8C]">
+                {route.subtitle}
+              </p>
+              <p className="mt-2 font-serif-display text-2xl font-semibold text-[#1E2C35]">
+                {route.origin} — {route.destination}
+              </p>
+              <p className="mt-0.5 text-xs text-[#5E717D]">{route.title}</p>
+
+              <div className="mt-5 flex items-center justify-between border-t border-[#DCE5EA] pt-3 text-xs">
+                <span className="text-[#5E717D]">{route.duration}</span>
+                <span className="inline-flex items-center gap-1 font-medium text-[#334856] transition-transform group-hover:translate-x-0.5">
+                  Explore
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </span>
+              </div>
+            </Link>
+          ))}
+        </div>
+      </section>
+
+      {/* 4. Featured Live Departures */}
       <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
         <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[#D5E0E6] pb-5">
           <div className="space-y-1">
@@ -325,10 +503,10 @@ export function HomePage() {
           </div>
           <Link
             to="/flights"
-            className="inline-flex items-center gap-1.5 text-sm font-medium text-[#334856] transition hover:text-[#1E2C35]"
+            className="inline-flex items-center gap-1.5 rounded-full border border-[#D5E0E6] bg-white px-4 py-1.5 text-xs font-medium text-[#334856] transition hover:border-[#7C9BAE] hover:bg-[#EEF2F4]"
           >
             View all departures
-            <ArrowRight className="h-4 w-4" />
+            <ArrowRight className="h-3.5 w-3.5" />
           </Link>
         </div>
 
@@ -347,45 +525,48 @@ export function HomePage() {
               <Link
                 key={flight.id}
                 to={`/flights/${flight.id}`}
-                className="group rounded-2xl border border-[#D5E0E6] bg-white p-6 transition hover:border-[#7C9BAE] hover:shadow-md hover:shadow-[#5C7A8C]/10"
+                className="group overflow-hidden rounded-2xl border border-[#D5E0E6] bg-white transition hover:border-[#7C9BAE] hover:shadow-lg hover:shadow-[#5C7A8C]/10"
               >
-                <div className="flex items-start justify-between gap-4">
-                  <div>
-                    <p className="text-xs font-semibold uppercase tracking-wider text-[#5C7A8C]">
-                      {flight.airline} • {flight.flight_number}
-                    </p>
-                    <p className="mt-2 flex items-center gap-2.5 text-2xl font-semibold tracking-tight text-[#1E2C35]">
-                      <span>{flight.origin_iata}</span>
-                      <span className="h-px w-6 bg-[#9CB5C4]" />
-                      <Plane className="h-4 w-4 text-[#5C7A8C] transition-transform group-hover:translate-x-0.5" />
-                      <span className="h-px w-6 bg-[#9CB5C4]" />
-                      <span>{flight.destination_iata}</span>
-                    </p>
-                    <p className="mt-1 text-xs text-[#5E717D]">
-                      {flight.origin} to {flight.destination}
-                    </p>
-                  </div>
+                <div className="flex items-center justify-between border-b border-[#EEF2F4] bg-[#F8FAFB] px-6 py-3">
+                  <span className="text-[11px] font-semibold uppercase tracking-[0.15em] text-[#5C7A8C]">
+                    {flight.airline} • {flight.flight_number}
+                  </span>
+                  <FlightStatusBadge status={flight.flight_status} />
+                </div>
 
-                  <div className="text-right">
-                    <FlightStatusBadge status={flight.flight_status} />
-                    <p className="mt-2.5 text-xl font-semibold text-[#1E2C35]">
+                <div className="p-6">
+                  <div className="flex items-start justify-between gap-4">
+                    <div>
+                      <p className="flex items-center gap-2.5 text-2xl font-semibold tracking-tight text-[#1E2C35]">
+                        <span>{flight.origin_iata}</span>
+                        <span className="h-px w-5 border-t border-dashed border-[#9CB5C4]" />
+                        <Plane className="h-4 w-4 text-[#5C7A8C] transition-transform group-hover:translate-x-0.5" />
+                        <span className="h-px w-5 border-t border-dashed border-[#9CB5C4]" />
+                        <span>{flight.destination_iata}</span>
+                      </p>
+                      <p className="mt-1 text-xs text-[#5E717D]">
+                        {flight.origin} to {flight.destination}
+                      </p>
+                    </div>
+
+                    <p className="font-serif-display text-2xl font-semibold text-[#1E2C35]">
                       {formatCurrency(flight.ticket_price)}
                     </p>
                   </div>
-                </div>
 
-                <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-[#E8EEF2] pt-4 text-xs text-[#5E717D]">
-                  <span>
-                    {formatDateShort(flight.departure_time)} •{" "}
-                    <strong className="font-semibold text-[#1E2C35]">
-                      {formatTimeShort(flight.departure_time)}
-                    </strong>{" "}
-                    – {formatTimeShort(flight.arrival_time)} (
-                    {formatFlightDuration(flight.duration_minutes)})
-                  </span>
-                  <span className="font-medium text-[#334856]">
-                    {flight.available_seats} seats open
-                  </span>
+                  <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-[#E8EEF2] pt-4 text-xs text-[#5E717D]">
+                    <span>
+                      {formatDateShort(flight.departure_time)} •{" "}
+                      <strong className="font-semibold text-[#1E2C35]">
+                        {formatTimeShort(flight.departure_time)}
+                      </strong>{" "}
+                      – {formatTimeShort(flight.arrival_time)} (
+                      {formatFlightDuration(flight.duration_minutes)})
+                    </span>
+                    <span className="font-medium text-[#334856]">
+                      {flight.available_seats} seats open
+                    </span>
+                  </div>
                 </div>
               </Link>
             ))}
@@ -408,7 +589,7 @@ export function HomePage() {
         )}
       </section>
 
-      {/* 4. Classic Editorial Split — Cabin Horizon */}
+      {/* 5. Classic Editorial Split — Cabin Horizon */}
       <section className="border-y border-[#D5E0E6] bg-[#EEF2F4]/70">
         <div className="mx-auto grid max-w-7xl items-center gap-12 px-4 py-16 sm:px-6 lg:grid-cols-12 lg:px-8 lg:py-20">
           <div className="lg:col-span-6">
@@ -464,7 +645,7 @@ export function HomePage() {
         </div>
       </section>
 
-      {/* 5. Three-Step Reservation Rhythm & Closing Band */}
+      {/* 6. Three-Step Reservation Rhythm & Closing Band */}
       <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
         <div className="max-w-xl space-y-2">
           <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#5C7A8C]">
@@ -524,4 +705,3 @@ export function HomePage() {
     </div>
   );
 }
-

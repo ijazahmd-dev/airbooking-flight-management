@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { describe, expect, it, vi, beforeEach } from "vitest";
@@ -209,9 +209,66 @@ describe("Authentication validation, protected routes, and admin navigation", ()
     );
 
     await waitFor(() => {
-      expect(screen.getByRole("link", { name: "User Management" })).toBeInTheDocument();
-      expect(screen.getByRole("link", { name: "Flight Management" })).toBeInTheDocument();
-      expect(screen.getByRole("link", { name: "Booking Management" })).toBeInTheDocument();
+      const nav = within(
+        screen.getByRole("navigation", { name: /primary navigation/i }),
+      );
+      expect(nav.getByRole("link", { name: "Flights" })).toBeInTheDocument();
+      expect(nav.getByRole("link", { name: "Dashboard" })).toBeInTheDocument();
+      expect(nav.getByRole("link", { name: "User Management" })).toBeInTheDocument();
+      expect(nav.getByRole("link", { name: "Flight Management" })).toBeInTheDocument();
+      expect(nav.getByRole("link", { name: "Booking Management" })).toBeInTheDocument();
+      expect(nav.queryByRole("link", { name: "Home" })).not.toBeInTheDocument();
+      expect(nav.queryByRole("link", { name: "My Trips" })).not.toBeInTheDocument();
+    });
+    expect(screen.queryByRole("link", { name: "Home" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "My Trips" })).not.toBeInTheDocument();
+  });
+
+  it("asks for confirmation before logging out", async () => {
+    const logoutFn = vi.fn().mockResolvedValue(undefined);
+    mockedUseAuth.mockReturnValue({
+      user: {
+        id: "u1",
+        email: "user@example.com",
+        first_name: "Regular",
+        last_name: "User",
+        role: "USER",
+        approval_status: "APPROVED",
+        date_joined: "2026-12-01T00:00:00Z",
+      },
+      isInitialized: true,
+      isAuthenticated: true,
+      isApproved: true,
+      isAdmin: false,
+      login: vi.fn(),
+      register: vi.fn(),
+      logout: logoutFn,
+      updateMe: vi.fn(),
+      refreshUser: vi.fn(),
+    });
+
+    const user = userEvent.setup();
+    renderWithRouter(
+      <AppShell>
+        <div>Body</div>
+      </AppShell>,
+    );
+
+    await user.click(screen.getByRole("button", { name: /logout/i }));
+    expect(
+      await screen.findByRole("heading", { name: /log out of airbooking\?/i }),
+    ).toBeInTheDocument();
+    expect(logoutFn).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole("button", { name: /stay logged in/i }));
+    expect(logoutFn).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole("button", { name: /logout/i }));
+    await user.click(
+      await screen.findByRole("button", { name: /yes, log out/i }),
+    );
+    await waitFor(() => {
+      expect(logoutFn).toHaveBeenCalledTimes(1);
     });
   });
 });

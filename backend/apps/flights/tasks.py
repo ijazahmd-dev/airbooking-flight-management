@@ -9,7 +9,12 @@ from django.utils import timezone
 
 from .models import Flight
 from .providers import ProviderError
-from .services import is_airlabs_enabled, record_provider_health, sync_flight_status
+from .services import (
+    LIVE_TRACKING_FUTURE_WINDOW_HOURS,
+    is_airlabs_enabled,
+    record_provider_health,
+    sync_flight_status,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -53,9 +58,12 @@ def sync_single_flight_status(self, flight_id: str) -> str:
         if flight is None:
             return "not_found"
 
-        cutoff = timezone.now() - timedelta(hours=6)
+        now = timezone.now()
+        cutoff = now - timedelta(hours=6)
         if flight.flight_status in TERMINAL_FLIGHT_STATUSES or flight.departure_time < cutoff:
             return "skipped_historical"
+        if flight.departure_time > now + timedelta(hours=LIVE_TRACKING_FUTURE_WINDOW_HOURS):
+            return "skipped_future"
 
         try:
             sync_flight_status(flight)
@@ -89,7 +97,7 @@ def sync_upcoming_flight_statuses(self) -> dict:
     try:
         now = timezone.now()
         window_start = now - timedelta(hours=6)
-        window_end = now + timedelta(hours=48)
+        window_end = now + timedelta(hours=LIVE_TRACKING_FUTURE_WINDOW_HOURS)
 
         eligible_flights = list(
             Flight.objects.filter(

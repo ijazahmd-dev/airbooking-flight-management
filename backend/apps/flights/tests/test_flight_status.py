@@ -515,3 +515,133 @@ class FlightStatusIntegrationTests(APITestCase):
         self.assertEqual(res.data["departure_terminal"], "T1")
         self.assertEqual(res.data["departure_gate"], "A2")
 
+    @override_settings(AIRLABS_ENABLED=True, AIRLABS_API_KEY="secret-test-key")
+    @patch("apps.flights.providers.airlabs.requests.Session.get")
+    def test_airport_and_airline_autocomplete_suggestions(self, mock_get) -> None:
+        suggest_url = reverse("flight-suggestions")
+
+        # Single-letter airport search ("k") uses instant catalog without external API call
+        res_k = self.client.get(suggest_url, {"type": "airport", "q": "k"})
+        self.assertEqual(res_k.status_code, status.HTTP_200_OK)
+        codes_k = [item["iata_code"] for item in res_k.data["results"]]
+        self.assertIn("COK", codes_k)
+        mock_get.assert_not_called()
+
+        # Global 2+ char airport query enriches via AirLabs /suggest and caches in Redis
+        mock_get.return_value = _mock_http_response(
+            status_code=200,
+            json_data={
+                "response": {
+                    "cities": [{"name": "Reykjavik", "city_code": "REK"}],
+                    "airports": [
+                        {
+                            "iata_code": "KEF",
+                            "name": "Keflavik International Airport",
+                            "city_code": "REK",
+                            "country_code": "IS",
+                        }
+                    ],
+                }
+            },
+        )
+        res_kef = self.client.get(suggest_url, {"type": "airport", "q": "reyk"})
+        self.assertEqual(res_kef.status_code, status.HTTP_200_OK)
+        self.assertIn("KEF", [item["iata_code"] for item in res_kef.data["results"]])
+        mock_get.assert_called_once()
+
+        # Airline autocomplete enriches via AirLabs /airlines and returns matching names
+        mock_get.reset_mock()
+        mock_get.return_value = _mock_http_response(
+            status_code=200,
+            json_data={
+                "response": [
+                    {"name": "Air India", "iata_code": "AI"},
+                    {"name": "Air Iceland Connect", "iata_code": "NY"},
+                    {"name": "Qatar Airways", "iata_code": "QR"},
+                ]
+            },
+        )
+        res_air = self.client.get(suggest_url, {"type": "airline", "q": "air"})
+        self.assertEqual(res_air.status_code, status.HTTP_200_OK)
+        airline_names = [item["name"] for item in res_air.data["results"]]
+        self.assertIn("Air India", airline_names)
+        self.assertIn("Air Iceland Connect", airline_names)
+
+    @override_settings(AIRLABS_ENABLED=True, AIRLABS_API_KEY="secret-test-key")
+    @patch("apps.flights.providers.airlabs.requests.Session.get")
+    def test_future_flight_not_overwritten_by_todays_landed_airlabs_leg(self, mock_get) -> None:
+        # 1. Far-future flight (> 36h out) skips AirLabs /flight completely and stays SCHEDULED
+        far_future_dep = timezone.now() + timedelta(days=30)
+        far_flight = Flight.objects.create(
+            flight_number="6E6218",
+            airline="IndiGo",
+            airline_iata="6E",
+            flight_iata="6E6218",
+            origin="Indira Gandhi International Airport",
+            origin_iata="DEL",
+            destination="Chhatrapati Shivaji Maharaj International Airport",
+            destination_iata="BOM",
+            departure_time=far_future_dep,
+            arrival_time=far_future_dep + timedelta(hours=2, minutes=20),
+            ticket_price=Decimal("119.00"),
+            total_seats=180,
+            available_seats=180,
+            flight_status=Flight.FlightStatus.SCHEDULED,
+        )
+        far_status_url = reverse("flight-status", kwargs={"id": far_flight.id})
+        far_res = self.client.get(far_status_url)
+        self.assertEqual(far_res.status_code, status.HTTP_200_OK)
+        self.assertEqual(far_res.data["data_source"], "DEMO")
+        self.assertEqual(far_res.data["normalized_status"], Flight.FlightStatus.SCHEDULED)
+        mock_get.assert_not_called()
+
+        far_flight.refresh_from_db()
+        self.assertEqual(far_flight.flight_status, Flight.FlightStatus.SCHEDULED)
+
+        # 2. Upcoming flight within 36h (e.g., tomorrow) ignores prior-day "landed" AirLabs status
+        tomorrow_dep = timezone.now() + timedelta(hours=14)
+        tomorrow_flight = Flight.objects.create(
+            flight_number="6E6219",
+            airline="IndiGo",
+            airline_iata="6E",
+            flight_iata="6E6219",
+            origin="DEL",
+            origin_iata="DEL",
+            destination="BOM",
+            destination_iata="BOM",
+            departure_time=tomorrow_dep,
+            arrival_time=tomorrow_dep + timedelta(hours=2, minutes=20),
+            ticket_price=Decimal("119.00"),
+            total_seats=180,
+            available_seats=180,
+            flight_status=Flight.FlightStatus.SCHEDULED,
+        )
+        mock_get.return_value = _mock_http_response(
+            status_code=200,
+            json_data={
+                "response": {
+                    "flight_iata": "6E6219",
+                    "status": "landed",
+                    "dep_time_utc": (timezone.now() - timedelta(hours=10)).strftime("%Y-%m-%d %H:%M"),
+                    "arr_time_utc": (timezone.now() - timedelta(hours=8)).strftime("%Y-%m-%d %H:%M"),
+                }
+            },
+        )
+        tomorrow_res = self.client.get(reverse("flight-status", kwargs={"id": tomorrow_flight.id}))
+        self.assertEqual(tomorrow_res.status_code, status.HTTP_200_OK)
+        self.assertEqual(tomorrow_res.data["normalized_status"], Flight.FlightStatus.SCHEDULED)
+
+        tomorrow_flight.refresh_from_db()
+        self.assertEqual(tomorrow_flight.flight_status, Flight.FlightStatus.SCHEDULED)
+
+        # Far-future flight remains bookable by approved user
+        self.client.force_authenticate(user=self.user)
+        book_res = self.client.post(
+            reverse("booking-list-create"),
+            {"flight": str(far_flight.id), "seats": 1},
+            format="json",
+        )
+        self.assertEqual(book_res.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(book_res.data["booking_status"], Booking.BookingStatus.PENDING_PAYMENT)
+
+

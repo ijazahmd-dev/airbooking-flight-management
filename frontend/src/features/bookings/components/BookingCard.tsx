@@ -1,13 +1,21 @@
-import { ArrowRight, Calendar, CreditCard, Plane, Users, XCircle } from "lucide-react";
+import {
+  ArrowRight,
+  Clock,
+  CreditCard,
+  Plane,
+  Users,
+  XCircle,
+} from "lucide-react";
 import { Link } from "react-router-dom";
 
 import { Button } from "@/components/ui/Button";
-import { Card } from "@/components/ui/Card";
 import { FlightStatusBadge } from "@/features/flights/components/FlightStatusBadge";
 import {
   formatCurrency,
   formatDateShort,
   formatDateTime,
+  formatFlightDuration,
+  formatTimeShort,
 } from "@/utils/formatters";
 import type { Booking } from "../types/booking.types";
 import {
@@ -22,87 +30,129 @@ interface BookingCardProps {
 
 export function BookingCard({ booking, onRequestCancel }: BookingCardProps) {
   return (
-    <Card className="p-5 transition-shadow hover:shadow-md sm:p-6">
-      <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
-        <div className="space-y-3 lg:flex-1">
+    <article className="overflow-hidden rounded-2xl border border-[#D5E0E6] bg-white shadow-xs transition hover:border-[#B7CCD8] hover:shadow-sm">
+      {/* Architectural Top Meta Bar */}
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E6EDF1] bg-[#F8FAFB] px-5 py-3.5 sm:px-6">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="rounded-lg border border-[#D5E0E6] bg-white px-2.5 py-0.5 font-mono text-xs font-bold text-[#1E2C35]">
+            {booking.booking_reference}
+          </span>
+          <BookingStatusBadge status={booking.booking_status} />
+          {booking.payment ? (
+            <PaymentStatusBadge status={booking.payment.payment_status} />
+          ) : (
+            <span className="inline-flex items-center rounded-full border border-[#D5E0E6] bg-white px-2.5 py-0.5 text-xs font-medium text-[#5E717D]">
+              Unpaid
+            </span>
+          )}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2 text-xs">
+          <span className="text-[#6E808C]">
+            Booked {formatDateShort(booking.created_at)}
+          </span>
+          <span className="text-[#D5E0E6]">&bull;</span>
+          <FlightStatusBadge status={booking.flight.flight_status} />
+        </div>
+      </div>
+
+      {/* Main Itinerary + Fare Row */}
+      <div className="flex flex-col gap-5 p-5 sm:p-6 lg:flex-row lg:items-center lg:justify-between">
+        <div className="space-y-4 lg:flex-1">
           <div className="flex flex-wrap items-center gap-2.5">
-            <span className="rounded-lg bg-slate-100 px-2.5 py-1 font-mono text-xs font-bold text-slate-900">
-              {booking.booking_reference}
-            </span>
-            <BookingStatusBadge status={booking.booking_status} />
-            {booking.payment ? (
-              <PaymentStatusBadge status={booking.payment.payment_status} />
-            ) : (
-              <span className="inline-flex items-center rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-xs font-medium text-slate-600">
-                Unpaid
-              </span>
-            )}
-            <span className="text-xs text-slate-400">
-              Booked {formatDateShort(booking.created_at)}
-            </span>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            <Plane className="h-4 w-4 text-sky-600" />
-            <span className="text-sm font-bold text-slate-900">
-              {booking.flight.airline} &bull; {booking.flight.flight_number}
-            </span>
-            <FlightStatusBadge status={booking.flight.flight_status} />
-          </div>
-
-          <div className="grid gap-3 text-sm sm:grid-cols-2">
+            <div className="flex h-8 w-8 items-center justify-center rounded-xl border border-[#D5E0E6] bg-[#F8FAFB] text-xs font-bold tracking-wider text-[#334856]">
+              {booking.flight.airline_iata || "AB"}
+            </div>
             <div>
-              <p className="text-xs font-medium uppercase text-slate-500">
-                Route
+              <p className="text-sm font-semibold text-[#1E2C35]">
+                {booking.flight.airline}
               </p>
-              <p className="mt-0.5 inline-flex items-center gap-1.5 font-semibold text-slate-900">
-                <span>{booking.flight.origin_iata}</span>
-                <ArrowRight className="h-3.5 w-3.5 text-slate-400" />
-                <span>{booking.flight.destination_iata}</span>
+              <p className="text-xs text-[#6E808C]">
+                Flight {booking.flight.flight_number}
               </p>
-              <p className="truncate text-xs text-slate-500">
-                {booking.flight.origin} to {booking.flight.destination}
+            </div>
+          </div>
+
+          <div className="grid gap-4 rounded-2xl border border-[#E6EDF1] bg-[#FAFBFB] p-4 sm:grid-cols-3 sm:items-center">
+            <div>
+              <p className="text-[10px] font-semibold uppercase tracking-wider text-[#5C7A8C]">
+                Departure
+              </p>
+              <p className="mt-0.5 text-lg font-semibold tabular-nums text-[#1E2C35]">
+                {booking.flight.origin_iata} &bull;{" "}
+                {formatTimeShort(booking.flight.departure_time)}
+              </p>
+              <p className="truncate text-xs text-[#506573]">
+                {booking.flight.origin}
+              </p>
+              <p className="mt-0.5 text-[11px] text-[#7C9BAE]">
+                {formatDateTime(booking.flight.departure_time)}
               </p>
             </div>
 
-            <div>
-              <p className="text-xs font-medium uppercase text-slate-500">
-                Schedule
+            <div className="flex flex-col items-start sm:items-center">
+              <span className="inline-flex items-center gap-1 rounded-full bg-[#EEF2F4] px-2.5 py-0.5 text-[11px] font-medium text-[#4B616E]">
+                <Clock className="h-3 w-3 text-[#5C7A8C]" />
+                {formatFlightDuration(booking.flight.duration_minutes)}
+              </span>
+              <div className="my-2 flex w-full max-w-[130px] items-center gap-1.5">
+                <span className="h-1.5 w-1.5 rounded-full bg-[#9CB5C4]" />
+                <span className="h-px flex-1 border-t border-dashed border-[#9CB5C4]" />
+                <Plane className="h-3.5 w-3.5 text-[#334856]" />
+                <span className="h-px flex-1 border-t border-dashed border-[#9CB5C4]" />
+                <span className="h-1.5 w-1.5 rounded-full bg-[#334856]" />
+              </div>
+              <span className="inline-flex items-center gap-1 text-[11px] text-[#6E808C]">
+                <Users className="h-3 w-3 text-[#7C9BAE]" />
+                {booking.seats} {booking.seats === 1 ? "seat" : "seats"}
+              </span>
+            </div>
+
+            <div className="sm:text-right">
+              <p className="text-[10px] font-semibold uppercase tracking-wider text-[#5C7A8C]">
+                Arrival
               </p>
-              <p className="mt-0.5 inline-flex items-center gap-1.5 text-xs text-slate-700">
-                <Calendar className="h-3.5 w-3.5 text-slate-400" />
-                Dep: {formatDateTime(booking.flight.departure_time)}
+              <p className="mt-0.5 text-lg font-semibold tabular-nums text-[#1E2C35]">
+                {booking.flight.destination_iata} &bull;{" "}
+                {formatTimeShort(booking.flight.arrival_time)}
               </p>
-              <p className="text-xs text-slate-500">
-                Arr: {formatDateTime(booking.flight.arrival_time)}
+              <p className="truncate text-xs text-[#506573]">
+                {booking.flight.destination}
+              </p>
+              <p className="mt-0.5 text-[11px] text-[#7C9BAE]">
+                {formatDateTime(booking.flight.arrival_time)}
               </p>
             </div>
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-4 border-t border-slate-100 pt-4 lg:w-64 lg:flex-col lg:items-end lg:border-l lg:border-t-0 lg:pl-6 lg:pt-0">
+        {/* Fare & Actions Rail */}
+        <div className="flex flex-wrap items-center justify-between gap-4 border-t border-[#E6EDF1] pt-4 lg:w-64 lg:flex-col lg:items-end lg:border-l lg:border-t-0 lg:pl-6 lg:pt-0">
           <div className="lg:text-right">
-            <p className="text-xl font-bold text-slate-900">
+            <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[#5C7A8C]">
+              Total Fare
+            </p>
+            <p className="font-serif-display text-3xl font-semibold tabular-nums leading-tight text-[#1E2C35]">
               {formatCurrency(booking.total_amount)}
             </p>
-            <p className="mt-0.5 inline-flex items-center gap-1 text-xs text-slate-600">
-              <Users className="h-3.5 w-3.5 text-slate-400" />
-              {booking.seats} seat(s)
+            <p className="mt-0.5 text-[11px] text-[#6E808C]">
+              {formatCurrency(booking.unit_price)} &times; {booking.seats} seat(s)
             </p>
           </div>
 
           <div className="flex flex-wrap items-center justify-end gap-2">
             <Link
               to={`/my-trips/${booking.id}`}
-              className="inline-flex items-center rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+              className="inline-flex items-center gap-1 rounded-full border border-[#D5E0E6] bg-white px-3.5 py-1.5 text-xs font-medium text-[#334856] transition hover:bg-[#EEF2F4]"
             >
               View Details
+              <ArrowRight className="h-3 w-3" />
             </Link>
 
             {booking.booking_status === "PENDING_PAYMENT" && (
               <Link
                 to={`/bookings/${booking.id}/payment`}
-                className="inline-flex items-center gap-1 rounded-lg bg-sky-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-sky-700"
+                className="inline-flex items-center gap-1.5 rounded-full bg-[#334856] px-3.5 py-1.5 text-xs font-medium text-white transition hover:bg-[#273843]"
               >
                 <CreditCard className="h-3.5 w-3.5" />
                 Pay Now
@@ -113,6 +163,7 @@ export function BookingCard({ booking, onRequestCancel }: BookingCardProps) {
               <Button
                 size="sm"
                 variant="danger"
+                className="rounded-full px-3.5"
                 onClick={() => onRequestCancel(booking)}
               >
                 <XCircle className="h-3.5 w-3.5" />
@@ -122,7 +173,6 @@ export function BookingCard({ booking, onRequestCancel }: BookingCardProps) {
           </div>
         </div>
       </div>
-    </Card>
+    </article>
   );
 }
-

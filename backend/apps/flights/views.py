@@ -10,6 +10,7 @@ from rest_framework.views import APIView
 
 from apps.accounts.permissions import IsAdminUserRole
 from apps.accounts.serializers import ErrorDetailSerializer
+from .catalog import search_airline_suggestions, search_airport_suggestions
 from .filters import FlightFilter
 from .models import Flight
 from .pagination import FlightPagination
@@ -21,6 +22,8 @@ from .serializers import (
     FlightSearchQuerySerializer,
     FlightStatusQuerySerializer,
     FlightStatusResponseSerializer,
+    FlightSuggestionQuerySerializer,
+    FlightSuggestionResponseSerializer,
     PublicFlightSerializer,
 )
 from .services import (
@@ -118,6 +121,33 @@ class PublicFlightStatusView(APIView):
         force_refresh = query_validator.validated_data["refresh"]
         payload = get_flight_status(flight, force_refresh=force_refresh)
         return Response(payload, status=status.HTTP_200_OK)
+
+
+class PublicFlightSuggestionView(APIView):
+    """Public autocomplete endpoint for worldwide airports and commercial airlines."""
+
+    permission_classes = [AllowAny]
+    authentication_classes = []
+    throttle_scope = "flight_status"
+
+    @extend_schema(
+        tags=["Flights"],
+        summary="Suggest worldwide airports or airlines",
+        parameters=[FlightSuggestionQuerySerializer],
+        responses={200: FlightSuggestionResponseSerializer},
+    )
+    def get(self, request) -> Response:
+        query_validator = FlightSuggestionQuerySerializer(data=request.query_params)
+        query_validator.is_valid(raise_exception=True)
+        kind = query_validator.validated_data["type"]
+        q = query_validator.validated_data["q"]
+        limit = query_validator.validated_data["limit"]
+
+        if kind == "airline":
+            results = search_airline_suggestions(q, limit=limit)
+        else:
+            results = search_airport_suggestions(q, limit=limit)
+        return Response({"results": results}, status=status.HTTP_200_OK)
 
 
 class AdminFlightListCreateView(generics.ListCreateAPIView):

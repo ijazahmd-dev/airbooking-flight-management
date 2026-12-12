@@ -3,7 +3,6 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 
 import { Button } from "@/components/ui/Button";
-import { Card } from "@/components/ui/Card";
 import {
   BookingStatusBadge,
   PaymentStatusBadge,
@@ -14,6 +13,7 @@ import type {
   PaymentStatus,
 } from "@/features/bookings/types/booking.types";
 import { formatCurrency, formatDateTime } from "@/utils/formatters";
+import { AdminConsoleHeader } from "../components/AdminConsoleHeader";
 import { useAdminBookings } from "../hooks/useAdminBookings";
 
 export function AdminBookingsPage() {
@@ -46,173 +46,220 @@ export function AdminBookingsPage() {
   const totalPages = data ? Math.max(1, Math.ceil(data.count / 10)) : 1;
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900">
-            Booking Management
-          </h1>
-          <p className="text-sm text-slate-600">
-            Inspect platform bookings, passenger accounts, and payment statuses. Financial snapshots are read-only.
-          </p>
-        </div>
-      </div>
+    <div className="mx-auto max-w-6xl space-y-6">
+      <AdminConsoleHeader
+        kicker="Reservations Ledger"
+        title="Booking Management"
+        description="Inspect platform reservations, traveler accounts, and payment transaction outcomes. Financial snapshots are read-only."
+      />
 
-      <Card className="p-4">
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5 lg:items-end">
-          <div className="relative">
-            <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
-            <input
-              type="search"
-              value={search}
-              onChange={(e) => {
-                setSearch(e.target.value);
-                setPage(1);
-              }}
-              placeholder="Search ref, email, flight..."
-              className="w-full rounded-lg border border-slate-300 bg-white py-2 pl-9 pr-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-200"
-            />
+      {/* Filter Bar */}
+      <section className="rounded-2xl border border-[#D5E0E6] bg-white p-4 shadow-xs sm:p-5">
+        <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-5 lg:items-end">
+          <div className="space-y-1.5">
+            <label
+              htmlFor="admin-bookings-search"
+              className="block text-[10px] font-semibold uppercase tracking-[0.14em] text-[#5C7A8C]"
+            >
+              Search Ledger
+            </label>
+            <div className="relative">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#7C9BAE]" />
+              <input
+                id="admin-bookings-search"
+                type="search"
+                value={search}
+                onChange={(e) => {
+                  setSearch(e.target.value);
+                  setPage(1);
+                }}
+                placeholder="Ref, email, flight..."
+                className="w-full rounded-xl border border-[#D5E0E6] bg-[#FAFBFB] py-2 pl-9 pr-3 text-sm text-[#1E2C35] placeholder:text-[#9AAAB5] focus:border-[#5C7A8C] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#D5E0E6]"
+              />
+            </div>
           </div>
 
-          <select
-            aria-label="Filter by booking status"
-            value={bookingStatus}
-            onChange={(e) => {
-              setBookingStatus(e.target.value as BookingStatus | "");
-              setPage(1);
-            }}
-            className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-200"
-          >
-            <option value="">All Booking Statuses</option>
-            <option value="PENDING_PAYMENT">Pending Payment</option>
-            <option value="CONFIRMED">Confirmed</option>
-            <option value="FAILED">Failed</option>
-            <option value="CANCELLED">Cancelled</option>
-          </select>
-
-          <select
-            aria-label="Filter by payment status"
-            value={paymentStatus}
-            onChange={(e) => {
-              setPaymentStatus(e.target.value as PaymentStatus | "");
-              setPage(1);
-            }}
-            className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-200"
-          >
-            <option value="">All Payment Statuses</option>
-            <option value="PENDING">Pending</option>
-            <option value="SUCCESS">Success</option>
-            <option value="FAILED">Failed</option>
-          </select>
-
-          <select
-            aria-label="Filter by trip timeframe"
-            value={tripType}
-            onChange={(e) => {
-              setTripType(e.target.value as "upcoming" | "past" | "");
-              setPage(1);
-            }}
-            className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-200"
-          >
-            <option value="">All Timeframes</option>
-            <option value="upcoming">Upcoming Flights</option>
-            <option value="past">Past Flights</option>
-          </select>
-
-          <div className="flex gap-2">
+          <div className="space-y-1.5">
+            <label
+              htmlFor="admin-bookings-status"
+              className="block text-[10px] font-semibold uppercase tracking-[0.14em] text-[#5C7A8C]"
+            >
+              Booking Status
+            </label>
             <select
-              aria-label="Sort admin bookings"
-              value={ordering}
+              id="admin-bookings-status"
+              aria-label="Filter by booking status"
+              value={bookingStatus}
               onChange={(e) => {
-                setOrdering(e.target.value as BookingOrdering);
+                setBookingStatus(e.target.value as BookingStatus | "");
                 setPage(1);
               }}
-              className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-200"
+              className="w-full rounded-xl border border-[#D5E0E6] bg-[#FAFBFB] px-3 py-2 text-sm text-[#1E2C35] focus:border-[#5C7A8C] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#D5E0E6]"
             >
-              <option value="-created_at">Newest First</option>
-              <option value="created_at">Oldest First</option>
-              <option value="flight__departure_time">Earliest Departure</option>
-              <option value="-total_amount">Highest Amount</option>
+              <option value="">All Booking Statuses</option>
+              <option value="PENDING_PAYMENT">Pending Payment</option>
+              <option value="CONFIRMED">Confirmed</option>
+              <option value="FAILED">Failed</option>
+              <option value="CANCELLED">Cancelled</option>
             </select>
-            <Button
-              type="button"
-              variant="secondary"
-              onClick={handleReset}
-              title="Reset filters"
+          </div>
+
+          <div className="space-y-1.5">
+            <label
+              htmlFor="admin-bookings-payment"
+              className="block text-[10px] font-semibold uppercase tracking-[0.14em] text-[#5C7A8C]"
             >
-              <RotateCcw className="h-4 w-4" />
-            </Button>
+              Payment Status
+            </label>
+            <select
+              id="admin-bookings-payment"
+              aria-label="Filter by payment status"
+              value={paymentStatus}
+              onChange={(e) => {
+                setPaymentStatus(e.target.value as PaymentStatus | "");
+                setPage(1);
+              }}
+              className="w-full rounded-xl border border-[#D5E0E6] bg-[#FAFBFB] px-3 py-2 text-sm text-[#1E2C35] focus:border-[#5C7A8C] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#D5E0E6]"
+            >
+              <option value="">All Payment Statuses</option>
+              <option value="PENDING">Pending</option>
+              <option value="SUCCESS">Success</option>
+              <option value="FAILED">Failed</option>
+            </select>
+          </div>
+
+          <div className="space-y-1.5">
+            <label
+              htmlFor="admin-bookings-timeframe"
+              className="block text-[10px] font-semibold uppercase tracking-[0.14em] text-[#5C7A8C]"
+            >
+              Timeframe
+            </label>
+            <select
+              id="admin-bookings-timeframe"
+              aria-label="Filter by trip timeframe"
+              value={tripType}
+              onChange={(e) => {
+                setTripType(e.target.value as "upcoming" | "past" | "");
+                setPage(1);
+              }}
+              className="w-full rounded-xl border border-[#D5E0E6] bg-[#FAFBFB] px-3 py-2 text-sm text-[#1E2C35] focus:border-[#5C7A8C] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#D5E0E6]"
+            >
+              <option value="">All Timeframes</option>
+              <option value="upcoming">Upcoming Flights</option>
+              <option value="past">Past Flights</option>
+            </select>
+          </div>
+
+          <div className="space-y-1.5">
+            <span className="block text-[10px] font-semibold uppercase tracking-[0.14em] text-[#5C7A8C]">
+              Sort Order
+            </span>
+            <div className="flex gap-2">
+              <select
+                aria-label="Sort admin bookings"
+                value={ordering}
+                onChange={(e) => {
+                  setOrdering(e.target.value as BookingOrdering);
+                  setPage(1);
+                }}
+                className="w-full rounded-xl border border-[#D5E0E6] bg-[#FAFBFB] px-3 py-2 text-sm text-[#1E2C35] focus:border-[#5C7A8C] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#D5E0E6]"
+              >
+                <option value="-created_at">Newest First</option>
+                <option value="created_at">Oldest First</option>
+                <option value="flight__departure_time">Earliest Departure</option>
+                <option value="-total_amount">Highest Amount</option>
+              </select>
+              <Button
+                type="button"
+                variant="secondary"
+                className="rounded-xl px-3"
+                onClick={handleReset}
+                title="Reset filters"
+              >
+                <RotateCcw className="h-4 w-4 text-[#5C7A8C]" />
+              </Button>
+            </div>
           </div>
         </div>
-      </Card>
+      </section>
 
-      <Card className="overflow-hidden">
+      {/* Bookings Ledger Table */}
+      <section className="overflow-hidden rounded-2xl border border-[#D5E0E6] bg-white shadow-xs">
         {isLoading ? (
-          <div className="p-8 text-center text-sm text-slate-500">
-            Loading platform bookings...
+          <div className="space-y-3 p-6">
+            {[1, 2, 3, 4].map((row) => (
+              <div
+                key={row}
+                className="h-14 animate-pulse rounded-xl bg-[#F3F6F8]"
+              />
+            ))}
           </div>
         ) : isError ? (
-          <div className="p-8 text-center text-sm text-rose-600">
+          <div className="p-8 text-center text-sm text-rose-700">
             Failed to load bookings. Please try again.
           </div>
         ) : !data || data.results.length === 0 ? (
-          <div className="flex flex-col items-center justify-center gap-2 p-12 text-center">
-            <Briefcase className="h-8 w-8 text-slate-300" />
-            <p className="text-sm font-medium text-slate-900">
+          <div className="flex flex-col items-center justify-center gap-2.5 p-12 text-center">
+            <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-[#D5E0E6] bg-[#FAFBFB] text-[#7C9BAE]">
+              <Briefcase className="h-6 w-6" />
+            </div>
+            <p className="font-serif-display text-2xl font-semibold text-[#1E2C35]">
               No bookings found
             </p>
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-[#6E808C]">
               Try clearing or adjusting the search filters.
             </p>
           </div>
         ) : (
           <>
             <div className="overflow-x-auto">
-              <table className="min-w-full divide-y divide-slate-200 text-left text-sm">
-                <thead className="bg-slate-50 text-xs font-semibold uppercase tracking-wider text-slate-500">
+              <table className="min-w-full divide-y divide-[#E6EDF1] text-left text-sm">
+                <thead className="bg-[#F8FAFB] text-[10px] font-semibold uppercase tracking-[0.14em] text-[#5C7A8C]">
                   <tr>
-                    <th className="px-5 py-3">Reference</th>
-                    <th className="px-5 py-3">Passenger</th>
-                    <th className="px-5 py-3">Flight</th>
-                    <th className="px-5 py-3">Seats / Total</th>
-                    <th className="px-5 py-3">Booking Status</th>
-                    <th className="px-5 py-3">Payment</th>
-                    <th className="px-5 py-3 text-right">Details</th>
+                    <th className="px-5 py-3.5">Reference</th>
+                    <th className="px-5 py-3.5">Passenger</th>
+                    <th className="px-5 py-3.5">Flight</th>
+                    <th className="px-5 py-3.5">Seats / Total</th>
+                    <th className="px-5 py-3.5">Booking Status</th>
+                    <th className="px-5 py-3.5">Payment</th>
+                    <th className="px-5 py-3.5 text-right">Details</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-200 bg-white">
+                <tbody className="divide-y divide-[#E6EDF1] bg-white">
                   {data.results.map((booking) => (
-                    <tr key={booking.id} className="hover:bg-slate-50/75">
+                    <tr key={booking.id} className="hover:bg-[#FAFBFB]">
                       <td className="whitespace-nowrap px-5 py-4">
-                        <p className="font-mono text-xs font-bold text-slate-900">
+                        <p className="font-mono text-xs font-bold text-[#1E2C35]">
                           {booking.booking_reference}
                         </p>
-                        <p className="text-xs text-slate-400">
+                        <p className="text-[11px] text-[#6E808C]">
                           {formatDateTime(booking.created_at)}
                         </p>
                       </td>
                       <td className="whitespace-nowrap px-5 py-4">
-                        <p className="font-medium text-slate-900">
+                        <p className="font-semibold text-[#1E2C35]">
                           {booking.user_full_name}
                         </p>
-                        <p className="text-xs text-slate-500">
+                        <p className="text-xs text-[#6E808C]">
                           {booking.user_email}
                         </p>
                       </td>
                       <td className="whitespace-nowrap px-5 py-4">
-                        <p className="font-medium text-slate-900">
-                          {booking.flight.flight_number} ({booking.flight.origin_iata}{" "}
-                          &rarr; {booking.flight.destination_iata})
+                        <p className="font-semibold text-[#1E2C35]">
+                          {booking.flight.flight_number} (
+                          {booking.flight.origin_iata} &rarr;{" "}
+                          {booking.flight.destination_iata})
                         </p>
-                        <p className="text-xs text-slate-500">
+                        <p className="text-xs text-[#6E808C]">
                           Dep: {formatDateTime(booking.flight.departure_time)}
                         </p>
                       </td>
                       <td className="whitespace-nowrap px-5 py-4">
-                        <p className="font-semibold text-slate-900">
+                        <p className="font-semibold tabular-nums text-[#1E2C35]">
                           {formatCurrency(booking.total_amount)}
                         </p>
-                        <p className="text-xs text-slate-500">
+                        <p className="text-xs text-[#6E808C]">
                           {booking.seats} seat(s)
                         </p>
                       </td>
@@ -225,18 +272,18 @@ export function AdminBookingsPage() {
                             <PaymentStatusBadge
                               status={booking.payment.payment_status}
                             />
-                            <p className="font-mono text-[11px] text-slate-400">
+                            <p className="font-mono text-[11px] text-[#6E808C]">
                               {booking.payment.payment_method}
                             </p>
                           </div>
                         ) : (
-                          <span className="text-xs text-slate-400">Unpaid</span>
+                          <span className="text-xs text-[#9AAAB5]">Unpaid</span>
                         )}
                       </td>
                       <td className="whitespace-nowrap px-5 py-4 text-right">
                         <Link
-                          to={`/my-trips/${booking.id}`}
-                          className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                          to={`/admin/bookings/${booking.id}`}
+                          className="inline-flex items-center gap-1 rounded-full border border-[#D5E0E6] bg-white px-3.5 py-1.5 text-xs font-medium text-[#334856] transition hover:bg-[#EEF2F4]"
                         >
                           <Eye className="h-3.5 w-3.5" />
                           View
@@ -249,15 +296,20 @@ export function AdminBookingsPage() {
             </div>
 
             {data.count > 10 && (
-              <div className="flex items-center justify-between border-t border-slate-200 px-6 py-3 text-xs text-slate-600">
+              <div className="flex items-center justify-between border-t border-[#E6EDF1] bg-[#F8FAFB] px-6 py-3.5 text-xs text-[#5E717D]">
                 <span>
-                  Page {page} of {totalPages} ({data.count} bookings)
-                  {isFetching ? " • Updating..." : ""}
+                  Page <span className="font-semibold text-[#1E2C35]">{page}</span>{" "}
+                  of{" "}
+                  <span className="font-semibold text-[#1E2C35]">
+                    {totalPages}
+                  </span>{" "}
+                  ({data.count} bookings){isFetching ? " • Updating..." : ""}
                 </span>
                 <div className="flex gap-2">
                   <Button
                     size="sm"
                     variant="secondary"
+                    className="rounded-full px-4"
                     disabled={!data.previous}
                     onClick={() => setPage((p) => Math.max(1, p - 1))}
                   >
@@ -266,6 +318,7 @@ export function AdminBookingsPage() {
                   <Button
                     size="sm"
                     variant="secondary"
+                    className="rounded-full px-4"
                     disabled={!data.next}
                     onClick={() => setPage((p) => p + 1)}
                   >
@@ -276,8 +329,7 @@ export function AdminBookingsPage() {
             )}
           </>
         )}
-      </Card>
+      </section>
     </div>
   );
 }
-

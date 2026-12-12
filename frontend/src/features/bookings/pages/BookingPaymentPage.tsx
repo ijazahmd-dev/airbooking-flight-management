@@ -1,80 +1,65 @@
-import { zodResolver } from "@hookform/resolvers/zod";
 import {
   AlertCircle,
   CheckCircle2,
-  CreditCard,
-  Landmark,
-  Smartphone,
-  Wallet,
+  Clock,
+  Plane,
   XCircle,
 } from "lucide-react";
-import { useForm } from "react-hook-form";
+import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { z } from "zod";
 
 import { LoadingScreen } from "@/components/shared/LoadingScreen";
-import { Button } from "@/components/ui/Button";
-import { Card } from "@/components/ui/Card";
+import { useAuth } from "@/features/auth/context/AuthContext";
+import {
+  formatDateTime,
+  formatFlightDuration,
+  formatTimeShort,
+} from "@/utils/formatters";
+import { BookingStepIndicator } from "../components/BookingStepIndicator";
 import { BookingStatusBadge } from "../components/BookingStatusBadge";
+import {
+  PaymentAuthorizationModal,
+  type AuthorizationStage,
+} from "../components/PaymentAuthorizationModal";
 import { PriceSummaryCard } from "../components/PriceSummaryCard";
+import { ReservationCountdown } from "../components/ReservationCountdown";
+import { SimulatedGatewayForm } from "../components/SimulatedGatewayForm";
 import {
   useBookingDetail,
   useCancelBookingMutation,
   usePayBookingMutation,
 } from "../hooks/useBookings";
 import type { PaymentMethod } from "../types/booking.types";
+import {
+  loadBookingCheckoutDraft,
+  updateBookingPaymentDisplayLabel,
+} from "../utils/bookingCheckoutSession";
 
-const paymentSchema = z.object({
-  payment_method: z.enum(["CARD", "UPI", "NET_BANKING", "WALLET"]),
-});
-
-type PaymentFormValues = z.infer<typeof paymentSchema>;
-
-const PAYMENT_OPTIONS: Array<{
-  value: PaymentMethod;
-  label: string;
-  description: string;
-  icon: typeof CreditCard;
-}> = [
-  {
-    value: "CARD",
-    label: "Credit / Debit Card",
-    description: "Simulated Visa / Mastercard checkout",
-    icon: CreditCard,
-  },
-  {
-    value: "UPI",
-    label: "UPI",
-    description: "Simulated instant UPI transfer",
-    icon: Smartphone,
-  },
-  {
-    value: "NET_BANKING",
-    label: "Net Banking",
-    description: "Simulated bank portal authorization",
-    icon: Landmark,
-  },
-  {
-    value: "WALLET",
-    label: "Digital Wallet",
-    description: "Simulated wallet balance payment",
-    icon: Wallet,
-  },
-];
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => {
+    window.setTimeout(resolve, ms);
+  });
+}
 
 export function BookingPaymentPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const { user } = useAuth();
   const { data: booking, isLoading, isError } = useBookingDetail(id);
   const payMutation = usePayBookingMutation();
   const cancelMutation = useCancelBookingMutation();
 
-  const { register, handleSubmit, watch } = useForm<PaymentFormValues>({
-    resolver: zodResolver(paymentSchema),
-    defaultValues: { payment_method: "CARD" },
-  });
+  const [authModalOpen, setAuthModalOpen] = useState(false);
+  const [authStage, setAuthStage] = useState<AuthorizationStage>("encrypting");
+  const [activeInstrument, setActiveInstrument] = useState("Card");
+  const mountedRef = useRef(true);
 
-  const selectedMethod = watch("payment_method");
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
 
   if (isLoading) {
     return <LoadingScreen message="Loading booking checkout..." />;
@@ -83,7 +68,7 @@ export function BookingPaymentPage() {
   if (isError || !booking) {
     return (
       <div className="mx-auto max-w-2xl space-y-4">
-        <Card className="flex items-start gap-3 border-rose-200 bg-rose-50/70 p-6 text-rose-700">
+        <div className="flex items-start gap-3 rounded-2xl border border-rose-200 bg-rose-50/80 p-6 text-rose-700">
           <AlertCircle className="mt-0.5 h-5 w-5 shrink-0" />
           <div>
             <h1 className="text-base font-semibold">Booking not found</h1>
@@ -91,10 +76,10 @@ export function BookingPaymentPage() {
               This reservation does not exist, has expired, or belongs to another account.
             </p>
           </div>
-        </Card>
+        </div>
         <Link
           to="/flights"
-          className="inline-flex items-center rounded-lg bg-sky-600 px-4 py-2 text-sm font-medium text-white hover:bg-sky-700"
+          className="inline-flex items-center rounded-full bg-[#334856] px-5 py-2.5 text-xs font-medium text-white hover:bg-[#273843]"
         >
           Browse Flights
         </Link>
@@ -102,13 +87,56 @@ export function BookingPaymentPage() {
     );
   }
 
-  const onSubmit = async (values: PaymentFormValues) => {
-    const response = await payMutation.mutateAsync({
-      id: booking.id,
-      payload: { payment_method: values.payment_method },
-    });
-    if (response.booking.booking_status === "CONFIRMED") {
-      navigate(`/bookings/${booking.id}/confirmation`, { replace: true });
+  const handleAuthorizePayment = async ({
+    paymentMethod,
+    instrumentLabel,
+  }: {
+    paymentMethod: PaymentMethod;
+    instrumentLabel: string;
+  }) => {
+    if (authModalOpen || payMutation.isPending || cancelMutation.isPending) {
+      return;
+    }
+
+    setActiveInstrument(instrumentLabel);
+    setAuthStage("encrypting");
+    setAuthModalOpen(true);
+
+    try {
+      await sleep(650);
+      if (!mountedRef.current) return;
+
+      setAuthStage("verifying");
+
+      const [response] = await Promise.all([
+        payMutation.mutateAsync({
+          id: booking.id,
+          payload: { payment_method: paymentMethod },
+        }),
+        sleep(950),
+      ]);
+
+      if (!mountedRef.current) return;
+
+      if (response.booking.booking_status === "CONFIRMED") {
+        updateBookingPaymentDisplayLabel(booking.id, instrumentLabel);
+        setAuthStage("confirming");
+        await sleep(500);
+        if (!mountedRef.current) return;
+
+        setAuthStage("authorized");
+        await sleep(650);
+        if (!mountedRef.current) return;
+
+        setAuthModalOpen(false);
+        navigate(`/bookings/${booking.id}/confirmation`, { replace: true });
+      } else {
+        setAuthModalOpen(false);
+      }
+    } catch {
+      if (mountedRef.current) {
+        setAuthModalOpen(false);
+      }
     }
   };
 
@@ -119,22 +147,25 @@ export function BookingPaymentPage() {
   if (booking.booking_status === "CONFIRMED") {
     return (
       <div className="mx-auto max-w-xl py-8">
-        <Card className="p-8 text-center">
+        <div className="rounded-3xl border border-[#D5E0E6] bg-white p-8 text-center shadow-xs">
           <CheckCircle2 className="mx-auto h-12 w-12 text-emerald-600" />
-          <h1 className="mt-4 text-xl font-bold text-slate-900">
+          <h1 className="font-serif-display mt-4 text-3xl font-semibold text-[#1E2C35]">
             Booking Already Confirmed
           </h1>
-          <p className="mt-2 text-sm text-slate-600">
-            Reservation <span className="font-mono font-semibold">{booking.booking_reference}</span>{" "}
+          <p className="mt-2 text-sm text-[#506573]">
+            Reservation{" "}
+            <span className="font-mono font-semibold text-[#1E2C35]">
+              {booking.booking_reference}
+            </span>{" "}
             has already been paid.
           </p>
           <Link
             to={`/bookings/${booking.id}/confirmation`}
-            className="mt-6 inline-flex items-center rounded-lg bg-sky-600 px-4 py-2 text-sm font-medium text-white hover:bg-sky-700"
+            className="mt-6 inline-flex items-center rounded-full bg-[#334856] px-5 py-2.5 text-sm font-medium text-white hover:bg-[#273843]"
           >
-            View Booking Confirmation
+            View E-Ticket &amp; Receipt
           </Link>
-        </Card>
+        </div>
       </div>
     );
   }
@@ -142,38 +173,40 @@ export function BookingPaymentPage() {
   if (booking.booking_status === "FAILED") {
     return (
       <div className="mx-auto max-w-xl py-8">
-        <Card className="p-8 text-center">
+        <div className="rounded-3xl border border-[#D5E0E6] bg-white p-8 text-center shadow-xs">
           <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-rose-50 text-rose-600">
             <XCircle className="h-7 w-7" />
           </div>
-          <h1 className="mt-4 text-2xl font-bold text-slate-900">
+          <h1 className="font-serif-display mt-4 text-3xl font-semibold text-[#1E2C35]">
             Simulated Payment Failed
           </h1>
-          <p className="mt-2 text-sm text-slate-600">
+          <p className="mt-2 text-sm text-[#506573]">
             {booking.payment?.failure_reason ||
               "Payment could not be completed. Your reserved seats have been restored to the flight."}
           </p>
           {booking.payment?.transaction_reference && (
-            <p className="mt-2 text-xs text-slate-500">
+            <p className="mt-2 text-xs text-[#6E808C]">
               Reference:{" "}
-              <span className="font-mono">{booking.payment.transaction_reference}</span>
+              <span className="font-mono">
+                {booking.payment.transaction_reference}
+              </span>
             </p>
           )}
           <div className="mt-6 flex flex-wrap justify-center gap-3">
             <Link
               to={`/flights/${booking.flight.id}/book`}
-              className="inline-flex items-center rounded-lg bg-sky-600 px-4 py-2 text-sm font-medium text-white hover:bg-sky-700"
+              className="inline-flex items-center rounded-full bg-[#334856] px-5 py-2.5 text-sm font-medium text-white hover:bg-[#273843]"
             >
               Try Booking Again
             </Link>
             <Link
               to="/flights"
-              className="inline-flex items-center rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+              className="inline-flex items-center rounded-full border border-[#D5E0E6] bg-white px-5 py-2.5 text-sm font-medium text-[#334856] hover:bg-[#EEF2F4]"
             >
               Search Flights
             </Link>
           </div>
-        </Card>
+        </div>
       </div>
     );
   }
@@ -181,108 +214,105 @@ export function BookingPaymentPage() {
   if (booking.booking_status === "CANCELLED") {
     return (
       <div className="mx-auto max-w-xl py-8">
-        <Card className="p-8 text-center">
-          <AlertCircle className="mx-auto h-12 w-12 text-slate-500" />
-          <h1 className="mt-4 text-xl font-bold text-slate-900">
+        <div className="rounded-3xl border border-[#D5E0E6] bg-white p-8 text-center shadow-xs">
+          <AlertCircle className="mx-auto h-12 w-12 text-[#5C7A8C]" />
+          <h1 className="font-serif-display mt-4 text-3xl font-semibold text-[#1E2C35]">
             Reservation Cancelled
           </h1>
-          <p className="mt-2 text-sm text-slate-600">
-            Booking <span className="font-mono font-semibold">{booking.booking_reference}</span>{" "}
+          <p className="mt-2 text-sm text-[#506573]">
+            Booking{" "}
+            <span className="font-mono font-semibold text-[#1E2C35]">
+              {booking.booking_reference}
+            </span>{" "}
             was cancelled or expired, and seats were restored.
           </p>
           <Link
             to="/flights"
-            className="mt-6 inline-flex items-center rounded-lg bg-sky-600 px-4 py-2 text-sm font-medium text-white hover:bg-sky-700"
+            className="mt-6 inline-flex items-center rounded-full bg-[#334856] px-5 py-2.5 text-sm font-medium text-white hover:bg-[#273843]"
           >
             Search Available Flights
           </Link>
-        </Card>
+        </div>
       </div>
     );
   }
 
-  const busy = payMutation.isPending || cancelMutation.isPending;
+  const checkoutDraft = loadBookingCheckoutDraft(booking.id);
+  const busy = authModalOpen || payMutation.isPending || cancelMutation.isPending;
+  const defaultCardholderName =
+    checkoutDraft?.passengers[0] ||
+    booking.user_full_name ||
+    (user ? `${user.first_name} ${user.last_name}`.trim() : "");
+  const seatPrefLabel =
+    checkoutDraft?.seatPreference === "WINDOW"
+      ? "Window Preference"
+      : checkoutDraft?.seatPreference === "AISLE"
+        ? "Aisle Preference"
+        : undefined;
 
   return (
     <div className="mx-auto max-w-5xl space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <BookingStepIndicator currentStep={2} />
+
+      <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">
-            Simulated Payment
+          <h1 className="font-serif-display text-3xl font-semibold tracking-tight text-[#1E2C35] sm:text-4xl">
+            Complete Payment
           </h1>
-          <p className="text-sm text-slate-600">
+          <p className="mt-0.5 text-sm text-[#506573]">
             Booking Reference:{" "}
-            <span className="font-mono font-semibold text-slate-900">
+            <span className="font-mono font-semibold text-[#1E2C35]">
               {booking.booking_reference}
-            </span>
+            </span>{" "}
+            &bull; {booking.flight.origin_iata} &rarr;{" "}
+            {booking.flight.destination_iata}
           </p>
         </div>
-        <BookingStatusBadge status={booking.booking_status} />
+
+        <div className="flex flex-wrap items-center gap-2.5">
+          <ReservationCountdown createdAt={booking.created_at} />
+          <BookingStatusBadge status={booking.booking_status} />
+        </div>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-3">
-        <Card className="p-6 lg:col-span-2">
-          <h2 className="text-base font-bold text-slate-900">
-            Choose Payment Method
-          </h2>
-          <p className="mt-1 text-xs text-slate-500">
-            Simulated checkout &mdash; payment authorization and final outcome are controlled by the backend.
-          </p>
+      {/* Compact Held Itinerary Strip */}
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#D5E0E6] bg-white px-5 py-3.5 text-xs shadow-xs">
+        <div className="flex flex-wrap items-center gap-3">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-[#D5E0E6] bg-[#F8FAFB] px-3 py-1 font-semibold text-[#334856]">
+            <Plane className="h-3.5 w-3.5 text-[#5C7A8C]" />
+            {booking.flight.airline} &bull; {booking.flight.flight_number}
+          </span>
+          <span className="font-semibold text-[#1E2C35]">
+            {booking.flight.origin_iata} ({formatTimeShort(booking.flight.departure_time)})
+            {" → "}
+            {booking.flight.destination_iata} ({formatTimeShort(booking.flight.arrival_time)})
+          </span>
+          <span className="inline-flex items-center gap-1 text-[#6E808C]">
+            <Clock className="h-3.5 w-3.5 text-[#7C9BAE]" />
+            {formatFlightDuration(booking.flight.duration_minutes)}
+          </span>
+        </div>
+        <span className="text-[#5E717D]">
+          {formatDateTime(booking.flight.departure_time)}
+        </span>
+      </div>
 
-          <form onSubmit={handleSubmit(onSubmit)} className="mt-5 space-y-5">
-            <div className="grid gap-3 sm:grid-cols-2">
-              {PAYMENT_OPTIONS.map((option) => {
-                const Icon = option.icon;
-                const active = selectedMethod === option.value;
-                return (
-                  <label
-                    key={option.value}
-                    className={`flex cursor-pointer items-start gap-3 rounded-xl border p-4 transition-colors ${
-                      active
-                        ? "border-sky-500 bg-sky-50/70 ring-2 ring-sky-200"
-                        : "border-slate-200 bg-white hover:border-slate-300"
-                    }`}
-                  >
-                    <input
-                      type="radio"
-                      value={option.value}
-                      disabled={busy}
-                      className="mt-1 accent-sky-600"
-                      {...register("payment_method")}
-                    />
-                    <div>
-                      <div className="flex items-center gap-2 text-sm font-semibold text-slate-900">
-                        <Icon className="h-4 w-4 text-sky-600" />
-                        {option.label}
-                      </div>
-                      <p className="mt-0.5 text-xs text-slate-500">
-                        {option.description}
-                      </p>
-                    </div>
-                  </label>
-                );
-              })}
-            </div>
+      <div className="grid gap-6 lg:grid-cols-3 lg:items-start">
+        <div className="lg:col-span-2">
+          <SimulatedGatewayForm
+            amount={booking.total_amount}
+            bookingReference={booking.booking_reference}
+            defaultCardholderName={defaultCardholderName}
+            defaultEmail={booking.user_email || user?.email || ""}
+            busy={busy}
+            isCancelling={cancelMutation.isPending}
+            isPaying={authModalOpen || payMutation.isPending}
+            onCancelReservation={() => void handleCancelReservation()}
+            onAuthorizePayment={(params) => void handleAuthorizePayment(params)}
+          />
+        </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 pt-5">
-              <Button
-                type="button"
-                variant="secondary"
-                disabled={busy}
-                isLoading={cancelMutation.isPending}
-                onClick={() => void handleCancelReservation()}
-              >
-                Cancel Reservation
-              </Button>
-
-              <Button type="submit" size="lg" isLoading={payMutation.isPending} disabled={busy}>
-                Complete Simulated Payment
-              </Button>
-            </div>
-          </form>
-        </Card>
-
-        <div>
+        <div className="lg:sticky lg:top-24">
           <PriceSummaryCard
             flightNumber={booking.flight.flight_number}
             airline={booking.flight.airline}
@@ -293,10 +323,20 @@ export function BookingPaymentPage() {
             unitPrice={booking.unit_price}
             totalAmount={booking.total_amount}
             isServerTotal
+            bookingReference={booking.booking_reference}
+            seatPreferenceLabel={seatPrefLabel}
           />
         </div>
       </div>
+
+      <PaymentAuthorizationModal
+        isOpen={authModalOpen}
+        stage={authStage}
+        amount={booking.total_amount}
+        bookingReference={booking.booking_reference}
+        routeLabel={`${booking.flight.origin_iata} → ${booking.flight.destination_iata}`}
+        instrumentLabel={activeInstrument}
+      />
     </div>
   );
 }
-

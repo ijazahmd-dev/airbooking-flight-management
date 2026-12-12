@@ -58,6 +58,7 @@ export function useCreateBookingMutation() {
     onError: (err) => {
       const parsed = parseApiError(err, "Unable to reserve seats.");
       toast.error(parsed.message);
+      void queryClient.invalidateQueries({ queryKey: FLIGHT_KEYS.all });
     },
   });
 }

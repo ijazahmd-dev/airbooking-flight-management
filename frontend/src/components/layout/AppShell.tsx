@@ -1,11 +1,11 @@
 import { LogOut, Menu, Plane, ShieldCheck, UserCircle2, X } from "lucide-react";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 
 import { RoleBadge } from "@/components/shared/StatusBadge";
-import { Button } from "@/components/ui/Button";
 import { useAuth } from "@/features/auth/context/AuthContext";
+import { LogoutConfirmModal } from "./LogoutConfirmModal";
 
 interface AppShellProps {
   children: ReactNode;
@@ -19,35 +19,53 @@ interface NavItem {
 export function AppShell({ children }: AppShellProps) {
   const { user, isAuthenticated, isApproved, isAdmin, logout } = useAuth();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
+  const [isScrolled, setIsScrolled] = useState(false);
   const navigate = useNavigate();
   const location = useLocation();
   const isHomePage = location.pathname === "/";
 
-  const navItems: NavItem[] = [
-    { to: "/", label: "Home" },
-    { to: "/flights", label: "Flights" },
-  ];
-  if (isAuthenticated && isApproved) {
-    navItems.push({ to: "/my-trips", label: "My Trips" });
-    if (isAdmin) {
-      navItems.push({ to: "/admin/dashboard", label: "Dashboard" });
-      navItems.push({ to: "/admin/users", label: "User Management" });
-      navItems.push({ to: "/admin/flights", label: "Flight Management" });
-      navItems.push({ to: "/admin/bookings", label: "Booking Management" });
-    } else {
-      navItems.push({ to: "/dashboard", label: "Dashboard" });
-    }
-    navItems.push({ to: "/profile", label: "Profile" });
-  } else {
-    navItems.push({ to: "/login", label: "Sign In" });
-    navItems.push({ to: "/register", label: "Register" });
-  }
+  useEffect(() => {
+    const handleScroll = () => setIsScrolled(window.scrollY > 12);
+    handleScroll();
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    return () => window.removeEventListener("scroll", handleScroll);
+  }, []);
 
-  const handleLogout = async () => {
+  const primaryNavItems: NavItem[] = isAuthenticated && isApproved && isAdmin
+    ? [
+        { to: "/flights", label: "Flights" },
+        { to: "/admin/dashboard", label: "Dashboard" },
+        { to: "/admin/users", label: "User Management" },
+        { to: "/admin/flights", label: "Flight Management" },
+        { to: "/admin/bookings", label: "Booking Management" },
+      ]
+    : [
+        { to: "/", label: "Home" },
+        { to: "/flights", label: "Flights" },
+        ...(isAuthenticated && isApproved
+          ? [
+              { to: "/my-trips", label: "My Trips" },
+              { to: "/dashboard", label: "Dashboard" },
+            ]
+          : []),
+      ];
+
+  const mobileNavItems: NavItem[] =
+    isAuthenticated && isApproved
+      ? [...primaryNavItems, { to: "/profile", label: "Profile" }]
+      : [
+          ...primaryNavItems,
+          { to: "/login", label: "Sign In" },
+          { to: "/register", label: "Register" },
+        ];
+
+  const handleConfirmLogout = async () => {
     setLoggingOut(true);
     try {
       await logout();
+      setLogoutConfirmOpen(false);
       toast.success("Signed out successfully.");
       navigate("/login", { replace: true });
     } finally {
@@ -58,69 +76,135 @@ export function AppShell({ children }: AppShellProps) {
 
   return (
     <div className="flex min-h-screen flex-col bg-[#F6F8F9] text-[#1E2C35]">
-      <header className="sticky top-0 z-30 border-b border-[#D5E0E6]/80 bg-[#F6F8F9]/85 backdrop-blur-md">
-        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
+      {/* Architectural Micro Utility Strip */}
+      <div className="hidden border-b border-[#D5E0E6]/80 bg-[#EAF0F4]/90 text-[10px] font-medium uppercase tracking-[0.2em] text-[#536875] sm:block">
+        <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-1.5 sm:px-6 lg:px-8">
+          <span className="flex items-center gap-2">
+            <span className="h-1.5 w-1.5 rounded-full bg-emerald-600/80" />
+            Live AirLabs Schedule Telemetry
+          </span>
+          <span>Atomic Seat Locking • Curated Aviation Reserve</span>
+        </div>
+      </div>
+
+      {/* Elevated Scroll-Aware Frosted Glass Navbar */}
+      <header
+        className={`sticky top-0 z-40 transition-all duration-300 ${
+          isScrolled
+            ? "border-b border-[#C9D6DE] bg-[#F6F8F9]/92 shadow-[0_8px_30px_rgba(51,72,86,0.08)] backdrop-blur-xl"
+            : "border-b border-[#D5E0E6]/75 bg-[#F6F8F9]/75 backdrop-blur-lg"
+        }`}
+      >
+        <div className="mx-auto flex h-[72px] max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+          {/* Brand Crest & Wordmark */}
           <Link
-            to="/"
-            className="flex items-center gap-3 text-lg font-semibold tracking-tight text-[#1E2C35]"
+            to={isAuthenticated && isApproved && isAdmin ? "/admin/dashboard" : "/"}
+            className="group flex shrink-0 items-center gap-3 text-[#1E2C35]"
           >
-            <span className="flex h-9 w-9 items-center justify-center rounded-full border border-[#C9D6DE] bg-[#334856] text-white shadow-xs">
-              <Plane className="h-4 w-4" />
+            <span className="relative flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br from-[#334856] to-[#527082] text-white shadow-sm ring-1 ring-[#334856]/20 transition-transform duration-200 group-hover:scale-105">
+              <Plane className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
             </span>
-            <span className="font-serif-display text-2xl font-semibold tracking-wide text-[#1E2C35]">
-              airbooking
+            <span className="flex flex-col leading-none">
+              <span className="font-serif-display text-2xl font-semibold tracking-wide text-[#1E2C35]">
+                airbooking
+              </span>
+              <span className="mt-0.5 text-[9px] font-semibold uppercase tracking-[0.24em] text-[#6A7F8C]">
+                Aviation Reserve
+              </span>
             </span>
           </Link>
 
-          <nav className="hidden items-center gap-6 md:flex">
-            {navItems.map((item) => (
+          {/* Centered Frosted Pill Navigation Capsule */}
+          <nav
+            aria-label="Primary navigation"
+            className="hidden items-center gap-1 rounded-full border border-[#D5E0E6]/90 bg-white/75 p-1 shadow-xs backdrop-blur-md md:flex"
+          >
+            {primaryNavItems.map((item) => (
               <NavLink
                 key={item.to}
                 to={item.to}
                 end={item.to === "/"}
                 className={({ isActive }) =>
-                  `text-sm font-medium tracking-wide transition-colors ${
+                  `whitespace-nowrap rounded-full px-3.5 py-1.5 text-[13px] font-medium tracking-wide transition-all duration-200 ${
                     isActive
-                      ? "text-[#334856] underline decoration-[#7C9BAE] decoration-2 underline-offset-8"
-                      : "text-[#5E717D] hover:text-[#1E2C35]"
+                      ? "bg-[#334856] text-white shadow-xs"
+                      : "text-[#4D616E] hover:bg-[#EEF2F4] hover:text-[#1E2C35]"
                   }`
                 }
               >
                 {item.label}
               </NavLink>
             ))}
+          </nav>
 
-            {isAuthenticated && user && (
-              <div className="flex items-center gap-3 border-l border-[#D5E0E6] pl-5">
-                <div className="flex items-center gap-2 text-xs text-[#5E717D]">
+          {/* Right Account / Auth Action Cluster */}
+          <div className="hidden shrink-0 items-center gap-2.5 md:flex">
+            {isAuthenticated && user ? (
+              <div className="flex items-center gap-2 rounded-full border border-[#D5E0E6] bg-white/85 py-1 pl-3 pr-1.5 shadow-xs backdrop-blur-md">
+                <NavLink
+                  to="/profile"
+                  title="Traveler Profile"
+                  className={({ isActive }) =>
+                    `flex items-center gap-2 rounded-full px-2 py-1 text-xs transition-colors ${
+                      isActive
+                        ? "bg-[#E6EEF2] text-[#1E2C35]"
+                        : "text-[#4D616E] hover:text-[#1E2C35]"
+                    }`
+                  }
+                >
                   {isAdmin ? (
                     <ShieldCheck className="h-4 w-4 text-[#334856]" />
                   ) : (
                     <UserCircle2 className="h-4 w-4 text-[#5C7A8C]" />
                   )}
-                  <span className="font-medium text-[#1E2C35]">
+                  <span className="font-semibold text-[#1E2C35]">
                     {user.first_name}
                   </span>
                   <RoleBadge role={user.role} />
-                </div>
-                <Button
-                  size="sm"
-                  variant="secondary"
-                  isLoading={loggingOut}
-                  onClick={() => void handleLogout()}
+                </NavLink>
+
+                <span className="h-4 w-px bg-[#D5E0E6]" aria-hidden="true" />
+
+                <button
+                  type="button"
+                  disabled={loggingOut}
+                  onClick={() => setLogoutConfirmOpen(true)}
+                  className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium text-[#4D616E] transition-colors hover:bg-[#EEF2F4] hover:text-[#1E2C35] disabled:opacity-50"
                 >
                   <LogOut className="h-3.5 w-3.5" />
                   Logout
-                </Button>
+                </button>
+              </div>
+            ) : (
+              <div className="flex items-center gap-2">
+                <NavLink
+                  to="/login"
+                  className={({ isActive }) =>
+                    `rounded-full px-4 py-2 text-[13px] font-medium tracking-wide transition-colors ${
+                      isActive
+                        ? "bg-[#E6EEF2] text-[#1E2C35]"
+                        : "text-[#334856] hover:bg-white/80 hover:text-[#1E2C35]"
+                    }`
+                  }
+                >
+                  Sign In
+                </NavLink>
+                <NavLink
+                  to="/register"
+                  className="rounded-full border border-[#334856] bg-[#334856] px-4 py-2 text-[13px] font-medium tracking-wide text-white shadow-xs transition-colors hover:bg-[#273843]"
+                >
+                  Register
+                </NavLink>
               </div>
             )}
-          </nav>
+          </div>
 
+          {/* Mobile Drawer Trigger */}
           <button
             type="button"
             aria-label="Toggle navigation menu"
             onClick={() => setMobileMenuOpen((prev) => !prev)}
-            className="inline-flex items-center justify-center rounded-lg p-2 text-[#5E717D] hover:bg-[#EEF2F4] hover:text-[#1E2C35] md:hidden"
+            className="inline-flex items-center justify-center rounded-full border border-[#D5E0E6] bg-white/80 p-2 text-[#4D616E] hover:bg-[#EEF2F4] hover:text-[#1E2C35] md:hidden"
           >
             {mobileMenuOpen ? (
               <X className="h-5 w-5" />
@@ -130,20 +214,21 @@ export function AppShell({ children }: AppShellProps) {
           </button>
         </div>
 
+        {/* Mobile Navigation Drawer */}
         {mobileMenuOpen && (
-          <div className="border-t border-[#D5E0E6] bg-[#F6F8F9] px-4 py-3 md:hidden">
-            <nav className="flex flex-col gap-2">
-              {navItems.map((item) => (
+          <div className="border-t border-[#D5E0E6] bg-[#F6F8F9]/95 px-4 py-4 backdrop-blur-xl md:hidden">
+            <nav className="flex flex-col gap-1.5">
+              {mobileNavItems.map((item) => (
                 <NavLink
                   key={item.to}
                   to={item.to}
                   end={item.to === "/"}
                   onClick={() => setMobileMenuOpen(false)}
                   className={({ isActive }) =>
-                    `rounded-lg px-3 py-2 text-sm font-medium ${
+                    `rounded-xl px-3.5 py-2.5 text-sm font-medium transition-colors ${
                       isActive
-                        ? "bg-[#E6EEF2] text-[#334856]"
-                        : "text-[#5E717D] hover:bg-[#EEF2F4] hover:text-[#1E2C35]"
+                        ? "bg-[#334856] text-white"
+                        : "text-[#4D616E] hover:bg-[#EEF2F4] hover:text-[#1E2C35]"
                     }`
                   }
                 >
@@ -152,21 +237,25 @@ export function AppShell({ children }: AppShellProps) {
               ))}
 
               {isAuthenticated && user && (
-                <div className="mt-2 flex items-center justify-between border-t border-[#D5E0E6] pt-3">
+                <div className="mt-3 flex items-center justify-between rounded-xl border border-[#D5E0E6] bg-white p-3">
                   <div className="flex items-center gap-2 text-xs">
                     <span className="font-medium text-[#1E2C35]">
                       {user.email}
                     </span>
                     <RoleBadge role={user.role} />
                   </div>
-                  <Button
-                    size="sm"
-                    variant="secondary"
-                    isLoading={loggingOut}
-                    onClick={() => void handleLogout()}
+                  <button
+                    type="button"
+                    disabled={loggingOut}
+                    onClick={() => {
+                      setMobileMenuOpen(false);
+                      setLogoutConfirmOpen(true);
+                    }}
+                    className="inline-flex items-center gap-1 rounded-full border border-[#C9D6DE] bg-[#F6F8F9] px-3 py-1 text-xs font-medium text-[#1E2C35] hover:bg-[#EEF2F4]"
                   >
+                    <LogOut className="h-3 w-3" />
                     Logout
-                  </Button>
+                  </button>
                 </div>
               )}
             </nav>
@@ -205,21 +294,48 @@ export function AppShell({ children }: AppShellProps) {
               Explore
             </p>
             <ul className="space-y-1.5">
-              <li>
-                <Link to="/" className="hover:text-[#1E2C35]">
-                  Home
-                </Link>
-              </li>
-              <li>
-                <Link to="/flights" className="hover:text-[#1E2C35]">
-                  Search Flights
-                </Link>
-              </li>
-              <li>
-                <Link to="/my-trips" className="hover:text-[#1E2C35]">
-                  Trip History
-                </Link>
-              </li>
+              {isAuthenticated && isApproved && isAdmin ? (
+                <>
+                  <li>
+                    <Link to="/admin/dashboard" className="hover:text-[#1E2C35]">
+                      Admin Dashboard
+                    </Link>
+                  </li>
+                  <li>
+                    <Link to="/flights" className="hover:text-[#1E2C35]">
+                      Flights Directory
+                    </Link>
+                  </li>
+                  <li>
+                    <Link to="/admin/flights" className="hover:text-[#1E2C35]">
+                      Flight Management
+                    </Link>
+                  </li>
+                  <li>
+                    <Link to="/admin/bookings" className="hover:text-[#1E2C35]">
+                      Booking Management
+                    </Link>
+                  </li>
+                </>
+              ) : (
+                <>
+                  <li>
+                    <Link to="/" className="hover:text-[#1E2C35]">
+                      Home
+                    </Link>
+                  </li>
+                  <li>
+                    <Link to="/flights" className="hover:text-[#1E2C35]">
+                      Search Flights
+                    </Link>
+                  </li>
+                  <li>
+                    <Link to="/my-trips" className="hover:text-[#1E2C35]">
+                      Trip History
+                    </Link>
+                  </li>
+                </>
+              )}
             </ul>
           </div>
 
@@ -230,7 +346,7 @@ export function AppShell({ children }: AppShellProps) {
             <ul className="space-y-1.5">
               <li>
                 <Link to="/login" className="hover:text-[#1E2C35]">
-                  Sign In
+                  Member Sign In
                 </Link>
               </li>
               <li>
@@ -259,6 +375,14 @@ export function AppShell({ children }: AppShellProps) {
           AIRBOOKING FLIGHT RESERVATION PLATFORM
         </div>
       </footer>
+
+      <LogoutConfirmModal
+        isOpen={logoutConfirmOpen}
+        email={user?.email ?? ""}
+        isLoggingOut={loggingOut}
+        onCancel={() => setLogoutConfirmOpen(false)}
+        onConfirm={handleConfirmLogout}
+      />
     </div>
   );
 }

@@ -1,6 +1,6 @@
 """AirLabs API v9 adapter implementation."""
 
-from datetime import datetime, timezone as dt_timezone
+from datetime import datetime, timedelta, timezone as dt_timezone
 import logging
 
 from django.conf import settings
@@ -237,6 +237,68 @@ class AirLabsFlightStatusProvider(BaseFlightStatusProvider):
 
         return normalized_items
 
+    def fetch_airport_suggestions(self, query: str) -> list[dict[str, str]]:
+        """Query AirLabs /api/v9/suggest for worldwide matching airports and cities."""
+        q_clean = (query or "").strip()
+        if len(q_clean) < 2:
+            return []
+
+        raw_resp = self._request_response("suggest", {"q": q_clean}, f"suggest {q_clean}")
+        if not isinstance(raw_resp, dict):
+            return []
+
+        city_by_code: dict[str, str] = {}
+        for city_group in ("cities", "cities_by_airports"):
+            for city in raw_resp.get(city_group) or []:
+                if not isinstance(city, dict):
+                    continue
+                city_code = _safe_str(city.get("city_code"))
+                city_name = _safe_str(city.get("name"))
+                if city_code and city_name:
+                    city_by_code.setdefault(city_code.upper(), city_name)
+
+        results: list[dict[str, str]] = []
+        seen_codes: set[str] = set()
+        for airport_group in ("airports", "airports_by_cities", "airports_by_countries"):
+            for ap in raw_resp.get(airport_group) or []:
+                if not isinstance(ap, dict):
+                    continue
+                iata = _safe_str(ap.get("iata_code"))
+                name = _safe_str(ap.get("name"))
+                if not iata or not name:
+                    continue
+                iata_upper = iata.upper()
+                if iata_upper in seen_codes:
+                    continue
+                seen_codes.add(iata_upper)
+                city_code = (_safe_str(ap.get("city_code")) or iata_upper).upper()
+                results.append(
+                    {
+                        "iata_code": iata_upper,
+                        "name": name,
+                        "city": city_by_code.get(city_code, ""),
+                        "country_code": (_safe_str(ap.get("country_code")) or "").upper(),
+                    }
+                )
+        return results
+
+    def fetch_airlines_directory(self) -> list[dict[str, str]]:
+        """Fetch global commercial airline names and IATA codes from AirLabs /api/v9/airlines."""
+        raw_resp = self._request_response("airlines", {}, "airlines directory")
+        if not isinstance(raw_resp, list):
+            return []
+
+        results: list[dict[str, str]] = []
+        for item in raw_resp:
+            if not isinstance(item, dict):
+                continue
+            name = _safe_str(item.get("name"))
+            iata = _safe_str(item.get("iata_code"))
+            if not name or not iata or len(iata) > 4:
+                continue
+            results.append({"iata_code": iata.upper(), "name": name})
+        return results
+
     def _raise_for_airlabs_error(self, error_obj: object, flight_iata: str) -> None:
         if isinstance(error_obj, dict):
             code = str(error_obj.get("code", "")).lower()
@@ -264,26 +326,64 @@ class AirLabsFlightStatusProvider(BaseFlightStatusProvider):
             existing_status=flight.flight_status,
         )
 
+        # AirLabs /flight returns today's active/recent leg for a flight number without
+        # filtering by calendar date. Never apply a prior leg's DEPARTED/LANDED state
+        # or timestamps onto a flight that is still scheduled to depart in the future.
+        is_future_flight = flight.departure_time > timezone.now() + timedelta(hours=1)
+        is_prior_leg_terminal = is_future_flight and mapped_status in {
+            Flight.FlightStatus.DEPARTED,
+            Flight.FlightStatus.LANDED,
+        }
+        if is_prior_leg_terminal:
+            mapped_status = flight.flight_status
+            was_mapped = False
+            dep_delay = flight.departure_delay_minutes
+            arr_delay = flight.arrival_delay_minutes
+
         scheduled_dep = (
-            _parse_airlabs_datetime(record.get("dep_time_utc") or record.get("dep_time"))
-            or flight.departure_time.isoformat()
+            flight.departure_time.isoformat()
+            if is_prior_leg_terminal
+            else (
+                _parse_airlabs_datetime(record.get("dep_time_utc") or record.get("dep_time"))
+                or flight.departure_time.isoformat()
+            )
         )
-        estimated_dep = _parse_airlabs_datetime(
-            record.get("dep_estimated_utc") or record.get("dep_estimated")
+        estimated_dep = (
+            None
+            if is_prior_leg_terminal
+            else _parse_airlabs_datetime(
+                record.get("dep_estimated_utc") or record.get("dep_estimated")
+            )
         )
-        actual_dep = _parse_airlabs_datetime(
-            record.get("dep_actual_utc") or record.get("dep_actual")
+        actual_dep = (
+            None
+            if is_prior_leg_terminal
+            else _parse_airlabs_datetime(
+                record.get("dep_actual_utc") or record.get("dep_actual")
+            )
         )
 
         scheduled_arr = (
-            _parse_airlabs_datetime(record.get("arr_time_utc") or record.get("arr_time"))
-            or flight.arrival_time.isoformat()
+            flight.arrival_time.isoformat()
+            if is_prior_leg_terminal
+            else (
+                _parse_airlabs_datetime(record.get("arr_time_utc") or record.get("arr_time"))
+                or flight.arrival_time.isoformat()
+            )
         )
-        estimated_arr = _parse_airlabs_datetime(
-            record.get("arr_estimated_utc") or record.get("arr_estimated")
+        estimated_arr = (
+            None
+            if is_prior_leg_terminal
+            else _parse_airlabs_datetime(
+                record.get("arr_estimated_utc") or record.get("arr_estimated")
+            )
         )
-        actual_arr = _parse_airlabs_datetime(
-            record.get("arr_actual_utc") or record.get("arr_actual")
+        actual_arr = (
+            None
+            if is_prior_leg_terminal
+            else _parse_airlabs_datetime(
+                record.get("arr_actual_utc") or record.get("arr_actual")
+            )
         )
 
         updated_unix = record.get("updated")
@@ -317,8 +417,8 @@ class AirLabsFlightStatusProvider(BaseFlightStatusProvider):
             aircraft_icao=_safe_str(record.get("aircraft_icao")),
             normalized_status=mapped_status,
             status_mapped=was_mapped,
-            provider_raw_status=raw_status,
-            data_source="LIVE",
+            provider_raw_status=None if is_prior_leg_terminal else raw_status,
+            data_source="DEMO" if is_prior_leg_terminal else "LIVE",
             is_stale=False,
             last_updated=last_updated,
         )

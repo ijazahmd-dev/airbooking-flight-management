@@ -1,8 +1,16 @@
-import { Pencil, Plane, Plus, Radio, Search, Trash2, X } from "lucide-react";
+import {
+  Pencil,
+  Plane,
+  Plus,
+  Radio,
+  RotateCcw,
+  Search,
+  Trash2,
+  X,
+} from "lucide-react";
 import { useState, type FormEvent } from "react";
 
 import { Button } from "@/components/ui/Button";
-import { Card } from "@/components/ui/Card";
 import { FlightStatusBadge } from "@/features/flights/components/FlightStatusBadge";
 import type {
   AdminFlight,
@@ -10,6 +18,7 @@ import type {
   FlightStatus,
 } from "@/features/flights/types/flight.types";
 import { formatCurrency, formatDateTime } from "@/utils/formatters";
+import { AdminConsoleHeader } from "../components/AdminConsoleHeader";
 import { DeleteFlightModal } from "../components/DeleteFlightModal";
 import { FlightFormModal } from "../components/FlightFormModal";
 import {
@@ -42,7 +51,9 @@ export function AdminFlightsPage() {
   const [importSeats, setImportSeats] = useState("180");
   const [importPrice, setImportPrice] = useState("");
   const [editingFlight, setEditingFlight] = useState<AdminFlight | null>(null);
-  const [deletingFlight, setDeletingFlight] = useState<AdminFlight | null>(null);
+  const [deletingFlight, setDeletingFlight] = useState<AdminFlight | null>(
+    null,
+  );
 
   const { data, isLoading, isError } = useAdminFlights({
     page,
@@ -103,123 +114,181 @@ export function AdminFlightsPage() {
     }
   };
 
+  const handleResetFilters = () => {
+    setSearch("");
+    setStatusFilter("");
+    setPage(1);
+  };
+
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900">
-            Flight Management
-          </h1>
-          <p className="text-sm text-slate-600">
-            Create, update, import AirLabs schedules, and manage flights.
-          </p>
-        </div>
+    <div className="mx-auto max-w-6xl space-y-6">
+      <AdminConsoleHeader
+        kicker="Schedule & Inventory"
+        title="Flight Management"
+        description="Create flights manually, adjust pricing or statuses, and import live AirLabs API v9 schedules."
+        actions={
+          <>
+            <Button
+              variant="secondary"
+              size="sm"
+              className="rounded-full px-4 py-2"
+              onClick={() => setImportOpen(true)}
+            >
+              <Radio className="h-3.5 w-3.5 text-[#5C7A8C]" />
+              Import from AirLabs
+            </Button>
+            <Button
+              size="sm"
+              className="rounded-full px-4 py-2"
+              onClick={openCreateModal}
+            >
+              <Plus className="h-3.5 w-3.5" />
+              Add Flight
+            </Button>
+          </>
+        }
+      />
 
-        <div className="flex flex-wrap gap-2">
-          <Button variant="secondary" onClick={() => setImportOpen(true)}>
-            <Radio className="h-4 w-4 text-sky-600" />
-            Import from AirLabs
-          </Button>
-          <Button onClick={openCreateModal}>
-            <Plus className="h-4 w-4" />
-            Add Flight
-          </Button>
-        </div>
-      </div>
-
-      <Card className="p-4">
-        <div className="grid gap-3 sm:grid-cols-2">
-          <div className="relative">
-            <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
-            <input
-              type="search"
-              value={search}
-              onChange={(e) => {
-                setSearch(e.target.value);
-                setPage(1);
-              }}
-              placeholder="Search flight number, airline, or airport..."
-              className="w-full rounded-lg border border-slate-300 bg-white py-2 pl-9 pr-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-200"
-            />
+      {/* Filter Bar */}
+      <section className="rounded-2xl border border-[#D5E0E6] bg-white p-4 shadow-xs sm:p-5">
+        <div className="grid gap-3.5 sm:grid-cols-3 lg:items-end">
+          <div className="space-y-1.5 sm:col-span-2">
+            <label
+              htmlFor="admin-flights-search"
+              className="block text-[10px] font-semibold uppercase tracking-[0.14em] text-[#5C7A8C]"
+            >
+              Search Inventory
+            </label>
+            <div className="relative">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#7C9BAE]" />
+              <input
+                id="admin-flights-search"
+                type="search"
+                value={search}
+                onChange={(e) => {
+                  setSearch(e.target.value);
+                  setPage(1);
+                }}
+                placeholder="Search flight number, airline, or airport..."
+                className="w-full rounded-xl border border-[#D5E0E6] bg-[#FAFBFB] py-2 pl-9 pr-3 text-sm text-[#1E2C35] placeholder:text-[#9AAAB5] focus:border-[#5C7A8C] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#D5E0E6]"
+              />
+            </div>
           </div>
 
-          <select
-            aria-label="Filter by flight status"
-            value={statusFilter}
-            onChange={(e) => {
-              setStatusFilter(e.target.value as FlightStatus | "");
-              setPage(1);
-            }}
-            className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-200"
-          >
-            <option value="">All Flight Statuses</option>
-            {STATUS_OPTIONS.map((st) => (
-              <option key={st} value={st}>
-                {st.replace("_", " ")}
-              </option>
-            ))}
-          </select>
+          <div className="space-y-1.5">
+            <label
+              htmlFor="admin-flights-status"
+              className="block text-[10px] font-semibold uppercase tracking-[0.14em] text-[#5C7A8C]"
+            >
+              Flight Status
+            </label>
+            <div className="flex gap-2">
+              <select
+                id="admin-flights-status"
+                aria-label="Filter by flight status"
+                value={statusFilter}
+                onChange={(e) => {
+                  setStatusFilter(e.target.value as FlightStatus | "");
+                  setPage(1);
+                }}
+                className="w-full rounded-xl border border-[#D5E0E6] bg-[#FAFBFB] px-3 py-2 text-sm text-[#1E2C35] focus:border-[#5C7A8C] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#D5E0E6]"
+              >
+                <option value="">All Flight Statuses</option>
+                {STATUS_OPTIONS.map((st) => (
+                  <option key={st} value={st}>
+                    {st.replace("_", " ")}
+                  </option>
+                ))}
+              </select>
+              <Button
+                type="button"
+                variant="secondary"
+                className="rounded-xl px-3"
+                onClick={handleResetFilters}
+                title="Reset filters"
+              >
+                <RotateCcw className="h-4 w-4 text-[#5C7A8C]" />
+              </Button>
+            </div>
+          </div>
         </div>
-      </Card>
+      </section>
 
-      <Card className="overflow-hidden">
+      {/* Flights Table */}
+      <section className="overflow-hidden rounded-2xl border border-[#D5E0E6] bg-white shadow-xs">
         {isLoading ? (
-          <div className="p-8 text-center text-sm text-slate-500">
-            Loading flights...
+          <div className="space-y-3 p-6">
+            {[1, 2, 3, 4].map((row) => (
+              <div
+                key={row}
+                className="h-14 animate-pulse rounded-xl bg-[#F3F6F8]"
+              />
+            ))}
           </div>
         ) : isError ? (
-          <div className="p-8 text-center text-sm text-rose-600">
+          <div className="p-8 text-center text-sm text-rose-700">
             Failed to load flights. Please try again.
           </div>
         ) : !data || data.results.length === 0 ? (
-          <div className="flex flex-col items-center justify-center gap-2 p-12 text-center">
-            <Plane className="h-8 w-8 text-slate-300" />
-            <p className="text-sm font-medium text-slate-900">
+          <div className="flex flex-col items-center justify-center gap-2.5 p-12 text-center">
+            <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-[#D5E0E6] bg-[#FAFBFB] text-[#7C9BAE]">
+              <Plane className="h-6 w-6" />
+            </div>
+            <p className="font-serif-display text-2xl font-semibold text-[#1E2C35]">
               No flights found
             </p>
-            <p className="text-xs text-slate-500">
-              Create your first flight or adjust the search filters.
+            <p className="text-xs text-[#6E808C]">
+              Create your first flight, import from AirLabs, or adjust your search filters.
             </p>
           </div>
         ) : (
           <>
             <div className="overflow-x-auto">
-              <table className="min-w-full divide-y divide-slate-200 text-left text-sm">
-                <thead className="bg-slate-50 text-xs font-semibold uppercase tracking-wider text-slate-500">
+              <table className="min-w-full divide-y divide-[#E6EDF1] text-left text-sm">
+                <thead className="bg-[#F8FAFB] text-[10px] font-semibold uppercase tracking-[0.14em] text-[#5C7A8C]">
                   <tr>
-                    <th className="px-5 py-3">Flight</th>
-                    <th className="px-5 py-3">Route</th>
-                    <th className="px-5 py-3">Departure</th>
-                    <th className="px-5 py-3">Price</th>
-                    <th className="px-5 py-3">Seats</th>
-                    <th className="px-5 py-3">Status</th>
-                    <th className="px-5 py-3 text-right">Actions</th>
+                    <th className="px-5 py-3.5">Flight</th>
+                    <th className="px-5 py-3.5">Route</th>
+                    <th className="px-5 py-3.5">Departure</th>
+                    <th className="px-5 py-3.5">Price</th>
+                    <th className="px-5 py-3.5">Capacity</th>
+                    <th className="px-5 py-3.5">Status</th>
+                    <th className="px-5 py-3.5 text-right">Actions</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-200 bg-white">
+                <tbody className="divide-y divide-[#E6EDF1] bg-white">
                   {data.results.map((flight) => (
-                    <tr key={flight.id} className="hover:bg-slate-50/75">
+                    <tr key={flight.id} className="hover:bg-[#FAFBFB]">
                       <td className="whitespace-nowrap px-5 py-4">
-                        <p className="font-semibold text-slate-900">
-                          {flight.flight_number}
-                        </p>
-                        <p className="text-xs text-slate-500">{flight.airline}</p>
+                        <div className="flex items-center gap-3">
+                          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-[#D5E0E6] bg-[#F8FAFB] text-[11px] font-bold text-[#334856]">
+                            {flight.airline_iata || "AB"}
+                          </span>
+                          <div>
+                            <p className="font-semibold text-[#1E2C35]">
+                              {flight.flight_number}
+                            </p>
+                            <p className="text-xs text-[#6E808C]">
+                              {flight.airline}
+                            </p>
+                          </div>
+                        </div>
                       </td>
                       <td className="whitespace-nowrap px-5 py-4">
-                        <p className="font-medium text-slate-900">
+                        <p className="font-semibold text-[#1E2C35]">
                           {flight.origin_iata} &rarr; {flight.destination_iata}
                         </p>
-                        <p className="max-w-[200px] truncate text-xs text-slate-500">
+                        <p className="max-w-[200px] truncate text-xs text-[#6E808C]">
                           {flight.origin} to {flight.destination}
                         </p>
                       </td>
-                      <td className="whitespace-nowrap px-5 py-4 text-xs text-slate-600">
+                      <td className="whitespace-nowrap px-5 py-4 text-xs tabular-nums text-[#506573]">
                         {formatDateTime(flight.departure_time)}
                       </td>
-                      <td className="whitespace-nowrap px-5 py-4 font-medium text-slate-900">
+                      <td className="whitespace-nowrap px-5 py-4 font-semibold tabular-nums text-[#1E2C35]">
                         {formatCurrency(flight.ticket_price)}
                       </td>
-                      <td className="whitespace-nowrap px-5 py-4 text-xs text-slate-600">
+                      <td className="whitespace-nowrap px-5 py-4 text-xs tabular-nums text-[#506573]">
                         {flight.available_seats} / {flight.total_seats}
                       </td>
                       <td className="whitespace-nowrap px-5 py-4">
@@ -230,6 +299,7 @@ export function AdminFlightsPage() {
                           <Button
                             size="sm"
                             variant="secondary"
+                            className="rounded-full px-3.5"
                             onClick={() => openEditModal(flight)}
                           >
                             <Pencil className="h-3.5 w-3.5" />
@@ -238,6 +308,7 @@ export function AdminFlightsPage() {
                           <Button
                             size="sm"
                             variant="danger"
+                            className="rounded-full px-3.5"
                             onClick={() => setDeletingFlight(flight)}
                           >
                             <Trash2 className="h-3.5 w-3.5" />
@@ -252,14 +323,20 @@ export function AdminFlightsPage() {
             </div>
 
             {data.count > 10 && (
-              <div className="flex items-center justify-between border-t border-slate-200 px-6 py-3 text-xs text-slate-600">
+              <div className="flex items-center justify-between border-t border-[#E6EDF1] bg-[#F8FAFB] px-6 py-3.5 text-xs text-[#5E717D]">
                 <span>
-                  Page {page} of {totalPages} ({data.count} flights)
+                  Page <span className="font-semibold text-[#1E2C35]">{page}</span>{" "}
+                  of{" "}
+                  <span className="font-semibold text-[#1E2C35]">
+                    {totalPages}
+                  </span>{" "}
+                  ({data.count} flights)
                 </span>
                 <div className="flex gap-2">
                   <Button
                     size="sm"
                     variant="secondary"
+                    className="rounded-full px-4"
                     disabled={!data.previous}
                     onClick={() => setPage((p) => Math.max(1, p - 1))}
                   >
@@ -268,6 +345,7 @@ export function AdminFlightsPage() {
                   <Button
                     size="sm"
                     variant="secondary"
+                    className="rounded-full px-4"
                     disabled={!data.next}
                     onClick={() => setPage((p) => p + 1)}
                   >
@@ -278,7 +356,7 @@ export function AdminFlightsPage() {
             )}
           </>
         )}
-      </Card>
+      </section>
 
       <FlightFormModal
         isOpen={formOpen}
@@ -300,35 +378,41 @@ export function AdminFlightsPage() {
 
       {importOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#1E2C35]/55 p-4 backdrop-blur-xs"
           role="dialog"
           aria-modal="true"
           aria-labelledby="import-airlabs-title"
         >
-          <Card className="w-full max-w-md p-6">
-            <div className="flex items-start justify-between border-b border-slate-200 pb-3">
+          <div className="w-full max-w-md overflow-hidden rounded-3xl border border-[#D5E0E6] bg-white shadow-xl">
+            <div className="flex items-start justify-between border-b border-[#E6EDF1] bg-[#F8FAFB] px-6 py-5">
               <div>
-                <h2 id="import-airlabs-title" className="text-lg font-bold text-slate-900">
-                  Import Live AirLabs Schedules
+                <span className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[#5C7A8C]">
+                  AirLabs API v9 Sync
+                </span>
+                <h2
+                  id="import-airlabs-title"
+                  className="font-serif-display text-2xl font-semibold text-[#1E2C35]"
+                >
+                  Import Live Schedules
                 </h2>
-                <p className="mt-0.5 text-xs text-slate-500">
-                  Fetch real scheduled flights from AirLabs API v9 for any route.
+                <p className="mt-0.5 text-xs text-[#5E717D]">
+                  Fetch operating flights for any airport pair into PostgreSQL.
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setImportOpen(false)}
-                className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+                className="rounded-full border border-[#D5E0E6] bg-white p-1.5 text-[#5E717D] transition hover:bg-[#EEF2F4] hover:text-[#1E2C35]"
                 aria-label="Close modal"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
 
-            <form onSubmit={handleImportAirLabs} className="mt-4 space-y-4">
+            <form onSubmit={handleImportAirLabs} className="space-y-4 p-6">
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700">
+                  <label className="mb-1 block text-xs font-medium text-[#4D616E]">
                     Origin IATA
                   </label>
                   <input
@@ -338,11 +422,11 @@ export function AdminFlightsPage() {
                     onChange={(e) => setImportOrigin(e.target.value.toUpperCase())}
                     placeholder="COK"
                     required
-                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm uppercase focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-200"
+                    className="w-full rounded-xl border border-[#D5E0E6] bg-[#FAFBFB] px-3.5 py-2 text-sm uppercase text-[#1E2C35] focus:border-[#5C7A8C] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#D5E0E6]"
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700">
+                  <label className="mb-1 block text-xs font-medium text-[#4D616E]">
                     Destination IATA
                   </label>
                   <input
@@ -352,14 +436,14 @@ export function AdminFlightsPage() {
                     onChange={(e) => setImportDest(e.target.value.toUpperCase())}
                     placeholder="DEL"
                     required
-                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm uppercase focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-200"
+                    className="w-full rounded-xl border border-[#D5E0E6] bg-[#FAFBFB] px-3.5 py-2 text-sm uppercase text-[#1E2C35] focus:border-[#5C7A8C] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#D5E0E6]"
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700">
+                  <label className="mb-1 block text-xs font-medium text-[#4D616E]">
                     Default Seats
                   </label>
                   <input
@@ -368,11 +452,11 @@ export function AdminFlightsPage() {
                     max={850}
                     value={importSeats}
                     onChange={(e) => setImportSeats(e.target.value)}
-                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-200"
+                    className="w-full rounded-xl border border-[#D5E0E6] bg-[#FAFBFB] px-3.5 py-2 text-sm text-[#1E2C35] focus:border-[#5C7A8C] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#D5E0E6]"
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700">
+                  <label className="mb-1 block text-xs font-medium text-[#4D616E]">
                     Ticket Price (optional USD)
                   </label>
                   <input
@@ -382,28 +466,32 @@ export function AdminFlightsPage() {
                     value={importPrice}
                     onChange={(e) => setImportPrice(e.target.value)}
                     placeholder="Auto by duration"
-                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-200"
+                    className="w-full rounded-xl border border-[#D5E0E6] bg-[#FAFBFB] px-3.5 py-2 text-sm text-[#1E2C35] placeholder:text-[#9AAAB5] focus:border-[#5C7A8C] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#D5E0E6]"
                   />
                 </div>
               </div>
 
-              <div className="flex justify-end gap-2 pt-2">
+              <div className="flex justify-end gap-2.5 border-t border-[#E6EDF1] pt-4">
                 <Button
                   type="button"
                   variant="secondary"
+                  className="rounded-full px-5"
                   onClick={() => setImportOpen(false)}
                 >
                   Cancel
                 </Button>
-                <Button type="submit" isLoading={importAirLabsMutation.isPending}>
-                  Fetch & Import
+                <Button
+                  type="submit"
+                  className="rounded-full px-6"
+                  isLoading={importAirLabsMutation.isPending}
+                >
+                  Fetch &amp; Import
                 </Button>
               </div>
             </form>
-          </Card>
+          </div>
         </div>
       )}
     </div>
   );
 }
-

@@ -36,58 +36,65 @@ export function CancelBookingModal({
       role="dialog"
       aria-modal="true"
       aria-labelledby="cancel-booking-title"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-xs"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#1E2C35]/55 p-4 backdrop-blur-xs"
     >
-      <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-xl">
-        <div className="flex items-start gap-3">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-rose-50 text-rose-600">
+      <div className="w-full max-w-md overflow-hidden rounded-3xl border border-[#D5E0E6] bg-white shadow-xl">
+        <div className="flex items-start gap-3.5 border-b border-[#E6EDF1] bg-[#F8FAFB] p-6">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-rose-200 bg-rose-50 text-rose-600">
             <AlertTriangle className="h-5 w-5" />
           </div>
-          <div className="space-y-2">
+          <div className="space-y-1">
+            <span className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[#5C7A8C]">
+              Reservation Cancellation
+            </span>
             <h2
               id="cancel-booking-title"
-              className="text-base font-bold text-slate-900"
+              className="font-serif-display text-2xl font-semibold text-[#1E2C35]"
             >
               Cancel Booking {booking.booking_reference}?
             </h2>
-            <p className="text-sm text-slate-600">
-              Flight{" "}
-              <span className="font-semibold text-slate-900">
-                {booking.flight.airline} {booking.flight.flight_number} (
-                {booking.flight.origin_iata} &rarr; {booking.flight.destination_iata})
-              </span>{" "}
-              departing{" "}
-              <span className="font-medium text-slate-800">
-                {formatDateTime(booking.flight.departure_time)}
-              </span>
-              .
-            </p>
-            <p className="text-xs leading-relaxed text-slate-500">
-              Confirming cancellation will release your {booking.seats} reserved seat(s) back to the flight if eligible under backend cancellation rules. This action cannot be undone.
-            </p>
           </div>
         </div>
 
-        <div className="mt-6 flex justify-end gap-3">
-          <Button
-            type="button"
-            variant="secondary"
-            disabled={isCancelling}
-            onClick={onClose}
-          >
-            Keep Booking
-          </Button>
-          <Button
-            type="button"
-            variant="danger"
-            isLoading={isCancelling}
-            onClick={() => void onConfirm()}
-          >
-            Confirm Cancellation
-          </Button>
+        <div className="space-y-3 p-6 text-sm text-[#506573]">
+          <p>
+            Flight{" "}
+            <span className="font-semibold text-[#1E2C35]">
+              {booking.flight.airline} {booking.flight.flight_number} (
+              {booking.flight.origin_iata} &rarr; {booking.flight.destination_iata})
+            </span>{" "}
+            departing{" "}
+            <span className="font-medium text-[#1E2C35]">
+              {formatDateTime(booking.flight.departure_time)}
+            </span>
+            .
+          </p>
+          <p className="rounded-xl border border-[#E6EDF1] bg-[#FAFBFB] p-3 text-xs leading-relaxed text-[#5E717D]">
+            Confirming cancellation will release your {booking.seats} reserved seat(s) back to the flight if eligible under backend cancellation rules. This action cannot be undone.
+          </p>
+
+          <div className="flex flex-wrap justify-end gap-2.5 pt-3">
+            <Button
+              type="button"
+              variant="secondary"
+              className="rounded-full px-5"
+              disabled={isCancelling}
+              onClick={onClose}
+            >
+              Keep Booking
+            </Button>
+            <Button
+              type="button"
+              variant="danger"
+              className="rounded-full px-5"
+              isLoading={isCancelling}
+              onClick={() => void onConfirm()}
+            >
+              Confirm Cancellation
+            </Button>
+          </div>
         </div>
       </div>
     </div>
   );
 }
-

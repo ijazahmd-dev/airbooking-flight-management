@@ -113,3 +113,12 @@ export interface FlightStatusTelemetry {
   last_updated: string;
 }
 
+export type FlightSuggestionType = "airport" | "airline";
+
+export interface FlightSuggestionItem {
+  iata_code: string;
+  name: string;
+  city?: string;
+  country_code?: string;
+}
+

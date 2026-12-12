@@ -327,6 +327,29 @@ class AdminAirLabsImportResponseSerializer(serializers.Serializer):
     skipped = serializers.IntegerField()
 
 
+class FlightSuggestionQuerySerializer(serializers.Serializer):
+    """Query parameters for airport or airline autocomplete suggestions."""
+
+    type = serializers.ChoiceField(choices=["airport", "airline"], default="airport")
+    q = serializers.CharField(required=False, allow_blank=True, max_length=100, default="")
+    limit = serializers.IntegerField(required=False, min_value=1, max_value=20, default=8)
+
+
+class FlightSuggestionItemSerializer(serializers.Serializer):
+    """Normalized autocomplete suggestion item."""
+
+    iata_code = serializers.CharField()
+    name = serializers.CharField()
+    city = serializers.CharField(required=False, default="")
+    country_code = serializers.CharField(required=False, default="")
+
+
+class FlightSuggestionResponseSerializer(serializers.Serializer):
+    """Wrapper response for flight search suggestions."""
+
+    results = FlightSuggestionItemSerializer(many=True)
+
+
 class FlightSearchQuerySerializer(serializers.Serializer):
     """Validates search query parameters for meaningful API error responses."""
 
@@ -473,3 +496,26 @@ class AdminAirLabsImportResponseSerializer(serializers.Serializer):
     created = serializers.IntegerField()
     updated = serializers.IntegerField()
     skipped = serializers.IntegerField()
+
+
+class FlightSuggestionQuerySerializer(serializers.Serializer):
+    """Query parameters for airport or airline autocomplete suggestions."""
+
+    type = serializers.ChoiceField(choices=["airport", "airline"], default="airport")
+    q = serializers.CharField(required=False, allow_blank=True, max_length=100, default="")
+    limit = serializers.IntegerField(required=False, min_value=1, max_value=20, default=8)
+
+
+class FlightSuggestionItemSerializer(serializers.Serializer):
+    """Normalized autocomplete suggestion item."""
+
+    iata_code = serializers.CharField()
+    name = serializers.CharField()
+    city = serializers.CharField(required=False, default="")
+    country_code = serializers.CharField(required=False, default="")
+
+
+class FlightSuggestionResponseSerializer(serializers.Serializer):
+    """Wrapper response for flight search suggestions."""
+
+    results = FlightSuggestionItemSerializer(many=True)

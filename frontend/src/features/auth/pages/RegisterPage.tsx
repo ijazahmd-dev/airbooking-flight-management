@@ -1,13 +1,21 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { UserPlus } from "lucide-react";
+import {
+  ArrowRight,
+  CheckCircle2,
+  Eye,
+  EyeOff,
+  Lock,
+  Mail,
+  Plane,
+  UserCheck,
+} from "lucide-react";
+import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { Link, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { z } from "zod";
 
 import { Button } from "@/components/ui/Button";
-import { Card } from "@/components/ui/Card";
-import { Input } from "@/components/ui/Input";
 import { useAuth } from "@/features/auth/context/AuthContext";
 import { parseApiError } from "@/utils/apiError";
 
@@ -29,6 +37,7 @@ type RegisterFormValues = z.infer<typeof registerSchema>;
 export function RegisterPage() {
   const { register: registerAccount } = useAuth();
   const navigate = useNavigate();
+  const [showPassword, setShowPassword] = useState(false);
 
   const {
     register,
@@ -59,76 +68,247 @@ export function RegisterPage() {
   };
 
   return (
-    <div className="mx-auto max-w-md py-6">
-      <Card className="p-6 sm:p-8">
-        <div className="mb-6 flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-sky-50 text-sky-600">
-            <UserPlus className="h-5 w-5" />
+    <div className="mx-auto max-w-5xl py-4 sm:py-8">
+      <div className="overflow-hidden rounded-3xl border border-[#D5E0E6] bg-white shadow-sm lg:grid lg:grid-cols-12">
+        {/* Atmospheric Aviation Brand Panel */}
+        <aside className="relative isolate flex flex-col justify-between overflow-hidden bg-[#263844] p-8 text-white lg:col-span-5 lg:p-10">
+          <img
+            src="/images/cabin-horizon.jpg"
+            alt=""
+            aria-hidden="true"
+            className="absolute inset-0 -z-20 h-full w-full object-cover opacity-35"
+          />
+          <div
+            aria-hidden="true"
+            className="absolute inset-0 -z-10 bg-gradient-to-br from-[#1E2C35]/95 via-[#2C414F]/90 to-[#3E596A]/80"
+          />
+
+          <div className="space-y-6">
+            <div className="inline-flex items-center gap-2.5 rounded-full border border-white/20 bg-white/10 px-3.5 py-1.5 text-[11px] font-medium tracking-wider text-white/90 backdrop-blur-md">
+              <Plane className="h-3.5 w-3.5" />
+              NEW TRAVELER APPLICATION
+            </div>
+
+            <div className="space-y-2.5">
+              <h2 className="font-serif-display text-3xl font-semibold leading-tight text-white sm:text-4xl">
+                Curated aviation access, verified by design.
+              </h2>
+              <p className="text-xs leading-relaxed text-[#D5E0E6]">
+                Apply for a traveler profile in seconds. Every new registration enters our administrator approval queue before sign-in privileges are granted.
+              </p>
+            </div>
           </div>
-          <div>
-            <h1 className="text-xl font-bold text-slate-900">Create Account</h1>
-            <p className="text-xs text-slate-500">
-              New accounts require administrator approval before sign-in.
-            </p>
+
+          <ul className="mt-8 space-y-2.5 border-t border-white/15 pt-6 text-xs text-[#DCE7EE]">
+            <li className="flex items-center gap-2">
+              <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-300" />
+              Account starts with Pending review status
+            </li>
+            <li className="flex items-center gap-2">
+              <UserCheck className="h-3.5 w-3.5 shrink-0 text-emerald-300" />
+              Email notification triggered upon approval
+            </li>
+            <li className="flex items-center gap-2">
+              <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-300" />
+              Atomic seat locking &amp; live telemetry tracking
+            </li>
+          </ul>
+        </aside>
+
+        {/* Registration Form Panel */}
+        <div className="p-7 sm:p-10 lg:col-span-7">
+          <div className="mx-auto max-w-md space-y-6">
+            <div className="space-y-1">
+              <span className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#5C7A8C]">
+                Traveler Onboarding
+              </span>
+              <h1 className="font-serif-display text-3xl font-semibold tracking-tight text-[#1E2C35] sm:text-4xl">
+                Create Account
+              </h1>
+              <p className="text-xs text-[#5E717D]">
+                New accounts require administrator approval before sign-in.
+              </p>
+            </div>
+
+            <form
+              onSubmit={handleSubmit(onSubmit)}
+              className="space-y-4"
+              noValidate
+            >
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div className="space-y-1.5">
+                  <label
+                    htmlFor="register-first-name"
+                    className="block text-xs font-semibold uppercase tracking-[0.12em] text-[#506573]"
+                  >
+                    First name
+                  </label>
+                  <input
+                    id="register-first-name"
+                    type="text"
+                    placeholder="Alice"
+                    className={`block w-full rounded-xl border bg-[#FAFBFB] px-3.5 py-2.5 text-sm text-[#1E2C35] placeholder:text-[#9AAAB5] transition focus:bg-white focus:outline-none focus:ring-2 ${
+                      errors.first_name
+                        ? "border-rose-400 focus:border-rose-500 focus:ring-rose-200"
+                        : "border-[#D5E0E6] focus:border-[#5C7A8C] focus:ring-[#D5E0E6]"
+                    }`}
+                    {...register("first_name")}
+                  />
+                  {errors.first_name?.message && (
+                    <p className="text-xs text-rose-600">
+                      {errors.first_name.message}
+                    </p>
+                  )}
+                </div>
+
+                <div className="space-y-1.5">
+                  <label
+                    htmlFor="register-last-name"
+                    className="block text-xs font-semibold uppercase tracking-[0.12em] text-[#506573]"
+                  >
+                    Last name
+                  </label>
+                  <input
+                    id="register-last-name"
+                    type="text"
+                    placeholder="Traveler"
+                    className={`block w-full rounded-xl border bg-[#FAFBFB] px-3.5 py-2.5 text-sm text-[#1E2C35] placeholder:text-[#9AAAB5] transition focus:bg-white focus:outline-none focus:ring-2 ${
+                      errors.last_name
+                        ? "border-rose-400 focus:border-rose-500 focus:ring-rose-200"
+                        : "border-[#D5E0E6] focus:border-[#5C7A8C] focus:ring-[#D5E0E6]"
+                    }`}
+                    {...register("last_name")}
+                  />
+                  {errors.last_name?.message && (
+                    <p className="text-xs text-rose-600">
+                      {errors.last_name.message}
+                    </p>
+                  )}
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="register-email"
+                  className="block text-xs font-semibold uppercase tracking-[0.12em] text-[#506573]"
+                >
+                  Email address
+                </label>
+                <div className="relative">
+                  <Mail className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#7C9BAE]" />
+                  <input
+                    id="register-email"
+                    type="email"
+                    autoComplete="email"
+                    placeholder="alice@example.com"
+                    className={`block w-full rounded-xl border bg-[#FAFBFB] py-2.5 pl-10 pr-3.5 text-sm text-[#1E2C35] placeholder:text-[#9AAAB5] transition focus:bg-white focus:outline-none focus:ring-2 ${
+                      errors.email
+                        ? "border-rose-400 focus:border-rose-500 focus:ring-rose-200"
+                        : "border-[#D5E0E6] focus:border-[#5C7A8C] focus:ring-[#D5E0E6]"
+                    }`}
+                    {...register("email")}
+                  />
+                </div>
+                {errors.email?.message && (
+                  <p className="text-xs text-rose-600">{errors.email.message}</p>
+                )}
+              </div>
+
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="register-password"
+                  className="block text-xs font-semibold uppercase tracking-[0.12em] text-[#506573]"
+                >
+                  Password
+                </label>
+                <div className="relative">
+                  <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#7C9BAE]" />
+                  <input
+                    id="register-password"
+                    type={showPassword ? "text" : "password"}
+                    autoComplete="new-password"
+                    placeholder="Minimum 8 characters"
+                    className={`block w-full rounded-xl border bg-[#FAFBFB] py-2.5 pl-10 pr-10 text-sm text-[#1E2C35] placeholder:text-[#9AAAB5] transition focus:bg-white focus:outline-none focus:ring-2 ${
+                      errors.password
+                        ? "border-rose-400 focus:border-rose-500 focus:ring-rose-200"
+                        : "border-[#D5E0E6] focus:border-[#5C7A8C] focus:ring-[#D5E0E6]"
+                    }`}
+                    {...register("password")}
+                  />
+                  <button
+                    type="button"
+                    aria-label={showPassword ? "Hide password" : "Show password"}
+                    onClick={() => setShowPassword((prev) => !prev)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-[#6E808C] hover:text-[#1E2C35]"
+                  >
+                    {showPassword ? (
+                      <EyeOff className="h-4 w-4" />
+                    ) : (
+                      <Eye className="h-4 w-4" />
+                    )}
+                  </button>
+                </div>
+                {errors.password?.message && (
+                  <p className="text-xs text-rose-600">
+                    {errors.password.message}
+                  </p>
+                )}
+              </div>
+
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="register-password-confirm"
+                  className="block text-xs font-semibold uppercase tracking-[0.12em] text-[#506573]"
+                >
+                  Confirm password
+                </label>
+                <div className="relative">
+                  <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#7C9BAE]" />
+                  <input
+                    id="register-password-confirm"
+                    type={showPassword ? "text" : "password"}
+                    autoComplete="new-password"
+                    placeholder="Re-enter your password"
+                    className={`block w-full rounded-xl border bg-[#FAFBFB] py-2.5 pl-10 pr-3.5 text-sm text-[#1E2C35] placeholder:text-[#9AAAB5] transition focus:bg-white focus:outline-none focus:ring-2 ${
+                      errors.password_confirm
+                        ? "border-rose-400 focus:border-rose-500 focus:ring-rose-200"
+                        : "border-[#D5E0E6] focus:border-[#5C7A8C] focus:ring-[#D5E0E6]"
+                    }`}
+                    {...register("password_confirm")}
+                  />
+                </div>
+                {errors.password_confirm?.message && (
+                  <p className="text-xs text-rose-600">
+                    {errors.password_confirm.message}
+                  </p>
+                )}
+              </div>
+
+              <div className="pt-2">
+                <Button
+                  type="submit"
+                  size="lg"
+                  isLoading={isSubmitting}
+                  className="w-full rounded-full"
+                >
+                  Register Account
+                  <ArrowRight className="h-4 w-4" />
+                </Button>
+              </div>
+            </form>
+
+            <div className="border-t border-[#E6EDF1] pt-5 text-center text-xs text-[#5E717D]">
+              Already approved?{" "}
+              <Link
+                to="/login"
+                className="font-semibold text-[#334856] underline underline-offset-4 hover:text-[#1E2C35]"
+              >
+                Sign in
+              </Link>
+            </div>
           </div>
         </div>
-
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Input
-              label="First name"
-              placeholder="Alice"
-              error={errors.first_name?.message}
-              {...register("first_name")}
-            />
-            <Input
-              label="Last name"
-              placeholder="Traveler"
-              error={errors.last_name?.message}
-              {...register("last_name")}
-            />
-          </div>
-
-          <Input
-            label="Email address"
-            type="email"
-            autoComplete="email"
-            placeholder="alice@example.com"
-            error={errors.email?.message}
-            {...register("email")}
-          />
-
-          <Input
-            label="Password"
-            type="password"
-            autoComplete="new-password"
-            placeholder="Minimum 8 characters"
-            error={errors.password?.message}
-            {...register("password")}
-          />
-
-          <Input
-            label="Confirm password"
-            type="password"
-            autoComplete="new-password"
-            placeholder="Re-enter your password"
-            error={errors.password_confirm?.message}
-            {...register("password_confirm")}
-          />
-
-          <Button type="submit" isLoading={isSubmitting} className="w-full">
-            Register
-          </Button>
-        </form>
-
-        <p className="mt-6 text-center text-sm text-slate-600">
-          Already approved?{" "}
-          <Link to="/login" className="font-medium text-sky-600 hover:text-sky-700">
-            Sign in
-          </Link>
-        </p>
-      </Card>
+      </div>
     </div>
   );
 }
-

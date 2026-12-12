@@ -1,11 +1,22 @@
-import { AlertCircle, PlaneTakeoff, RotateCcw, Search } from "lucide-react";
+import {
+  AlertCircle,
+  ArrowLeftRight,
+  Calendar,
+  Compass,
+  MapPin,
+  Plane,
+  PlaneTakeoff,
+  RotateCcw,
+  Search,
+  SlidersHorizontal,
+} from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { useSearchParams } from "react-router-dom";
 
 import { Button } from "@/components/ui/Button";
-import { Card } from "@/components/ui/Card";
 import { parseApiError } from "@/utils/apiError";
 import { FlightCard } from "../components/FlightCard";
+import { FlightSuggestionInput } from "../components/FlightSuggestionInput";
 import { useSearchFlights } from "../hooks/useFlights";
 import type {
   FlightOrdering,
@@ -35,6 +46,13 @@ const PUBLIC_STATUS_OPTIONS: Array<Exclude<FlightStatus, "CANCELLED">> = [
   "LANDED",
 ];
 
+const QUICK_CORRIDORS = [
+  { origin: "COK", destination: "DEL" },
+  { origin: "BOM", destination: "DEL" },
+  { origin: "COK", destination: "DXB" },
+  { origin: "DEL", destination: "LHR" },
+];
+
 export function FlightSearchPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const initialState: FlightSearchParams = {
@@ -50,22 +68,42 @@ export function FlightSearchPage() {
   const { data, isLoading, isFetching, isError, error } =
     useSearchFlights(appliedParams);
 
+  const syncUrlParams = (next: FlightSearchParams) => {
+    const nextUrlParams = new URLSearchParams();
+    if (next.origin?.trim()) nextUrlParams.set("origin", next.origin.trim());
+    if (next.destination?.trim())
+      nextUrlParams.set("destination", next.destination.trim());
+    if (next.departure_date)
+      nextUrlParams.set("departure_date", next.departure_date);
+    setSearchParams(nextUrlParams, { replace: true });
+  };
+
   const handleSearch = (event: FormEvent) => {
     event.preventDefault();
-    setAppliedParams({ ...draft, page: 1 });
-    const nextUrlParams = new URLSearchParams();
-    if (draft.origin?.trim()) nextUrlParams.set("origin", draft.origin.trim());
-    if (draft.destination?.trim())
-      nextUrlParams.set("destination", draft.destination.trim());
-    if (draft.departure_date)
-      nextUrlParams.set("departure_date", draft.departure_date);
-    setSearchParams(nextUrlParams, { replace: true });
+    const next = { ...draft, page: 1 };
+    setAppliedParams(next);
+    syncUrlParams(next);
   };
 
   const handleReset = () => {
     setDraft(INITIAL_FORM_STATE);
     setAppliedParams(INITIAL_FORM_STATE);
     setSearchParams({}, { replace: true });
+  };
+
+  const handleSwapAirports = () => {
+    setDraft((prev) => ({
+      ...prev,
+      origin: prev.destination || "",
+      destination: prev.origin || "",
+    }));
+  };
+
+  const handleCorridorSelect = (origin: string, destination: string) => {
+    const next = { ...draft, origin, destination, page: 1 };
+    setDraft(next);
+    setAppliedParams(next);
+    syncUrlParams(next);
   };
 
   const handleOrderingChange = (ordering: FlightOrdering) => {
@@ -81,66 +119,105 @@ export function FlightSearchPage() {
     : null;
 
   return (
-    <div className="space-y-6">
-      <div className="space-y-1">
-        <h1 className="text-2xl font-bold tracking-tight text-slate-900">
-          Search Flights
-        </h1>
-        <p className="text-sm text-slate-600">
-          Browse scheduled routes across upcoming dates, filter by price or airline, and inspect real-time AirLabs flight status.
-        </p>
-      </div>
+    <div className="space-y-8">
+      {/* Classic Misty Header & Integrated Filter Studio */}
+      <section className="relative overflow-hidden rounded-3xl border border-[#D5E0E6] bg-white shadow-sm shadow-[#5C7A8C]/10">
+        <div className="relative isolate border-b border-[#DCE5EA] px-6 py-8 sm:px-8">
+          <img
+            src="/images/hero-mist.jpg"
+            alt=""
+            aria-hidden="true"
+            className="absolute inset-0 -z-20 h-full w-full object-cover object-right opacity-35"
+          />
+          <div
+            aria-hidden="true"
+            className="absolute inset-0 -z-10"
+            style={{
+              background:
+                "linear-gradient(105deg, rgba(246,248,249,0.96) 0%, rgba(232,240,244,0.88) 55%, rgba(124,155,174,0.32) 100%)",
+            }}
+          />
 
-      <Card className="p-5 sm:p-6">
-        <form onSubmit={handleSearch} className="space-y-4">
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <div className="space-y-1.5">
-              <label
-                htmlFor="search-origin"
-                className="block text-xs font-semibold uppercase tracking-wider text-slate-600"
-              >
-                Origin (IATA or Airport)
-              </label>
-              <input
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <div className="space-y-2">
+              <span className="inline-flex items-center gap-2 rounded-full border border-white/85 bg-white/75 px-3.5 py-1 text-[10px] font-semibold uppercase tracking-[0.2em] text-[#334856] backdrop-blur-md">
+                <Plane className="h-3 w-3 text-[#5C7A8C]" />
+                Global Flight Search
+              </span>
+              <h1 className="font-serif-display text-3xl font-semibold tracking-tight text-[#1E2C35] sm:text-4xl">
+                Find Your Departure
+              </h1>
+              <p className="max-w-2xl text-sm text-[#4D616E]">
+                Search worldwide airports and airlines with live suggestions,
+                filter across upcoming dates and fares, and view real-time
+                AirLabs schedule updates.
+              </p>
+            </div>
+
+            {data && (
+              <div className="rounded-2xl border border-white/80 bg-white/75 px-4 py-2.5 text-right backdrop-blur-md">
+                <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#5C7A8C]">
+                  Available Matches
+                </p>
+                <p className="font-serif-display text-2xl font-semibold text-[#1E2C35]">
+                  {data.count} {data.count === 1 ? "Flight" : "Flights"}
+                </p>
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Frosted Search & Filter Studio */}
+        <form onSubmit={handleSearch} className="space-y-5 bg-[#FAFBFB] p-5 sm:p-7">
+          <div className="grid gap-4 md:grid-cols-12 md:items-end">
+            <div className="md:col-span-3">
+              <FlightSuggestionInput
                 id="search-origin"
-                type="text"
+                label="Origin"
+                type="airport"
                 value={draft.origin || ""}
-                onChange={(e) =>
-                  setDraft((prev) => ({ ...prev, origin: e.target.value }))
-                }
-                placeholder="e.g. COK or Cochin"
-                className="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-200"
+                onChange={(origin) => setDraft((prev) => ({ ...prev, origin }))}
+                placeholder="Type city or IATA (e.g. Kochi)"
+                icon={<MapPin className="h-3.5 w-3.5 text-[#5C7A8C]" />}
               />
             </div>
 
-            <div className="space-y-1.5">
-              <label
-                htmlFor="search-destination"
-                className="block text-xs font-semibold uppercase tracking-wider text-slate-600"
+            <div className="flex justify-center md:col-span-1 md:pb-1">
+              <button
+                type="button"
+                onClick={handleSwapAirports}
+                title="Swap origin and destination"
+                aria-label="Swap origin and destination"
+                className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[#D5E0E6] bg-white text-[#5C7A8C] transition hover:border-[#7C9BAE] hover:bg-[#EEF2F4] hover:text-[#1E2C35]"
               >
-                Destination (IATA or Airport)
-              </label>
-              <input
+                <ArrowLeftRight className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="md:col-span-3">
+              <FlightSuggestionInput
                 id="search-destination"
-                type="text"
+                label="Destination"
+                type="airport"
                 value={draft.destination || ""}
-                onChange={(e) =>
-                  setDraft((prev) => ({ ...prev, destination: e.target.value }))
+                onChange={(destination) =>
+                  setDraft((prev) => ({ ...prev, destination }))
                 }
-                placeholder="e.g. DEL or Delhi"
-                className="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-200"
+                placeholder="Type city or IATA (e.g. Delhi)"
+                icon={<Compass className="h-3.5 w-3.5 text-[#5C7A8C]" />}
               />
             </div>
 
-            <div className="space-y-1.5">
+            <div className="md:col-span-2">
               <label
-                htmlFor="search-date"
-                className="block text-xs font-semibold uppercase tracking-wider text-slate-600"
+                htmlFor="search-departure-date"
+                className="mb-1.5 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#5E717D]"
               >
+                <Calendar className="h-3.5 w-3.5 text-[#5C7A8C]" />
                 Departure Date
               </label>
               <input
-                id="search-date"
+                id="search-departure-date"
                 type="date"
                 value={draft.departure_date || ""}
                 onChange={(e) =>
@@ -149,35 +226,30 @@ export function FlightSearchPage() {
                     departure_date: e.target.value,
                   }))
                 }
-                className="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-200"
+                className="w-full rounded-xl border border-[#D5E0E6] bg-white px-3 py-2.5 text-sm text-[#1E2C35] transition focus:border-[#5C7A8C] focus:outline-none focus:ring-2 focus:ring-[#C9D7DF]"
               />
             </div>
 
-            <div className="space-y-1.5">
-              <label
-                htmlFor="search-airline"
-                className="block text-xs font-semibold uppercase tracking-wider text-slate-600"
-              >
-                Airline
-              </label>
-              <input
+            <div className="md:col-span-3">
+              <FlightSuggestionInput
                 id="search-airline"
-                type="text"
+                label="Airline"
+                type="airline"
                 value={draft.airline || ""}
-                onChange={(e) =>
-                  setDraft((prev) => ({ ...prev, airline: e.target.value }))
+                onChange={(airline) =>
+                  setDraft((prev) => ({ ...prev, airline }))
                 }
-                placeholder="e.g. Air India or AI"
-                className="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-200"
+                placeholder="e.g. Air India, Qatar..."
+                icon={<Plane className="h-3.5 w-3.5 text-[#5C7A8C]" />}
               />
             </div>
           </div>
 
-          <div className="grid gap-4 border-t border-slate-100 pt-4 sm:grid-cols-2 lg:grid-cols-5 lg:items-end">
+          <div className="grid gap-4 border-t border-[#E6EDF1] pt-4 sm:grid-cols-2 lg:grid-cols-5 lg:items-end">
             <div className="space-y-1.5">
               <label
                 htmlFor="search-min-price"
-                className="block text-xs font-semibold uppercase tracking-wider text-slate-600"
+                className="block text-[11px] font-semibold uppercase tracking-[0.14em] text-[#5E717D]"
               >
                 Min Price (USD)
               </label>
@@ -191,14 +263,14 @@ export function FlightSearchPage() {
                   setDraft((prev) => ({ ...prev, min_price: e.target.value }))
                 }
                 placeholder="0"
-                className="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-200"
+                className="w-full rounded-xl border border-[#D5E0E6] bg-white px-3.5 py-2.5 text-sm text-[#1E2C35] placeholder:text-[#8B9CA7] transition focus:border-[#5C7A8C] focus:outline-none focus:ring-2 focus:ring-[#C9D7DF]"
               />
             </div>
 
             <div className="space-y-1.5">
               <label
                 htmlFor="search-max-price"
-                className="block text-xs font-semibold uppercase tracking-wider text-slate-600"
+                className="block text-[11px] font-semibold uppercase tracking-[0.14em] text-[#5E717D]"
               >
                 Max Price (USD)
               </label>
@@ -212,14 +284,14 @@ export function FlightSearchPage() {
                   setDraft((prev) => ({ ...prev, max_price: e.target.value }))
                 }
                 placeholder="Any"
-                className="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-200"
+                className="w-full rounded-xl border border-[#D5E0E6] bg-white px-3.5 py-2.5 text-sm text-[#1E2C35] placeholder:text-[#8B9CA7] transition focus:border-[#5C7A8C] focus:outline-none focus:ring-2 focus:ring-[#C9D7DF]"
               />
             </div>
 
             <div className="space-y-1.5">
               <label
                 htmlFor="search-status"
-                className="block text-xs font-semibold uppercase tracking-wider text-slate-600"
+                className="block text-[11px] font-semibold uppercase tracking-[0.14em] text-[#5E717D]"
               >
                 Status
               </label>
@@ -232,12 +304,12 @@ export function FlightSearchPage() {
                     status: e.target.value as FlightSearchParams["status"],
                   }))
                 }
-                className="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-200"
+                className="w-full rounded-xl border border-[#D5E0E6] bg-white px-3.5 py-2.5 text-sm text-[#1E2C35] transition focus:border-[#5C7A8C] focus:outline-none focus:ring-2 focus:ring-[#C9D7DF]"
               >
                 <option value="">All Active Statuses</option>
-                {PUBLIC_STATUS_OPTIONS.map((st) => (
-                  <option key={st} value={st}>
-                    {st.replace("_", " ")}
+                {PUBLIC_STATUS_OPTIONS.map((opt) => (
+                  <option key={opt} value={opt}>
+                    {opt.replace("_", " ")}
                   </option>
                 ))}
               </select>
@@ -246,17 +318,18 @@ export function FlightSearchPage() {
             <div className="space-y-1.5">
               <label
                 htmlFor="search-ordering"
-                className="block text-xs font-semibold uppercase tracking-wider text-slate-600"
+                className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#5E717D]"
               >
+                <SlidersHorizontal className="h-3 w-3 text-[#5C7A8C]" />
                 Sort By
               </label>
               <select
                 id="search-ordering"
-                value={appliedParams.ordering || "departure_time"}
+                value={draft.ordering || "departure_time"}
                 onChange={(e) =>
                   handleOrderingChange(e.target.value as FlightOrdering)
                 }
-                className="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-200"
+                className="w-full rounded-xl border border-[#D5E0E6] bg-white px-3.5 py-2.5 text-sm text-[#1E2C35] transition focus:border-[#5C7A8C] focus:outline-none focus:ring-2 focus:ring-[#C9D7DF]"
               >
                 <option value="departure_time">Earliest Departure</option>
                 <option value="-departure_time">Latest Departure</option>
@@ -267,7 +340,11 @@ export function FlightSearchPage() {
             </div>
 
             <div className="flex gap-2">
-              <Button type="submit" className="flex-1" isLoading={isFetching}>
+              <Button
+                type="submit"
+                className="flex-1 rounded-xl py-2.5"
+                isLoading={isFetching}
+              >
                 <Search className="h-4 w-4" />
                 Search
               </Button>
@@ -276,49 +353,87 @@ export function FlightSearchPage() {
                 variant="secondary"
                 onClick={handleReset}
                 title="Reset filters"
+                className="rounded-xl px-3.5 py-2.5"
               >
                 <RotateCcw className="h-4 w-4" />
               </Button>
             </div>
           </div>
-        </form>
-      </Card>
 
+          <div className="flex flex-wrap items-center gap-2 border-t border-[#E6EDF1] pt-3.5 text-xs">
+            <span className="font-medium text-[#5E717D]">Quick corridors:</span>
+            {QUICK_CORRIDORS.map((corridor) => (
+              <button
+                key={`${corridor.origin}-${corridor.destination}`}
+                type="button"
+                onClick={() =>
+                  handleCorridorSelect(corridor.origin, corridor.destination)
+                }
+                className="rounded-full border border-[#D5E0E6] bg-white px-3 py-1 text-xs font-medium text-[#334856] transition hover:border-[#7C9BAE] hover:bg-[#EEF2F4]"
+              >
+                {corridor.origin} → {corridor.destination}
+              </button>
+            ))}
+          </div>
+        </form>
+      </section>
+
+      {/* Results Area */}
       {isLoading ? (
         <div className="space-y-4">
           {[1, 2, 3].map((item) => (
-            <Card key={item} className="h-36 animate-pulse bg-slate-100/70 p-6" />
+            <div
+              key={item}
+              className="h-40 animate-pulse rounded-2xl border border-[#DCE5EA] bg-white/80 p-6"
+            />
           ))}
         </div>
       ) : isError ? (
-        <Card className="flex items-start gap-3 border-rose-200 bg-rose-50/70 p-5 text-sm text-rose-700">
+        <div className="flex items-start gap-3 rounded-2xl border border-rose-200 bg-rose-50/80 p-5 text-sm text-rose-700">
           <AlertCircle className="mt-0.5 h-5 w-5 shrink-0" />
           <div>
             <p className="font-semibold">Unable to load search results</p>
             <p className="mt-0.5 text-xs">{parsedError?.message}</p>
           </div>
-        </Card>
+        </div>
       ) : !data || data.results.length === 0 ? (
-        <Card className="flex flex-col items-center justify-center gap-2 p-12 text-center">
-          <PlaneTakeoff className="h-10 w-10 text-slate-300" />
-          <p className="text-base font-semibold text-slate-900">
+        <div className="flex flex-col items-center justify-center gap-2.5 rounded-3xl border border-[#D5E0E6] bg-white p-14 text-center shadow-xs">
+          <span className="flex h-12 w-12 items-center justify-center rounded-full bg-[#EEF2F4] text-[#5C7A8C]">
+            <PlaneTakeoff className="h-6 w-6" />
+          </span>
+          <p className="font-serif-display text-2xl font-semibold text-[#1E2C35]">
             No matching flights found
           </p>
-          <p className="max-w-md text-xs text-slate-500">
-            Try adjusting your origin, destination, departure date, or price filters.
+          <p className="max-w-md text-xs leading-relaxed text-[#5E717D]">
+            Try selecting an airport suggestion from the Origin or Destination
+            fields, or adjust your date, airline, or price filters.
           </p>
-          <Button variant="secondary" size="sm" onClick={handleReset} className="mt-2">
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={handleReset}
+            className="mt-2 rounded-full px-5"
+          >
             Clear All Filters
           </Button>
-        </Card>
+        </div>
       ) : (
         <div className="space-y-4">
-          <div className="flex items-center justify-between text-xs text-slate-600">
+          <div className="flex items-center justify-between px-1 text-xs text-[#5E717D]">
             <span>
-              Showing <span className="font-semibold text-slate-900">{data.results.length}</span> of{" "}
-              <span className="font-semibold text-slate-900">{data.count}</span> flights
+              Showing{" "}
+              <span className="font-semibold text-[#1E2C35]">
+                {data.results.length}
+              </span>{" "}
+              of{" "}
+              <span className="font-semibold text-[#1E2C35]">{data.count}</span>{" "}
+              flights
             </span>
-            {isFetching && <span className="text-sky-600">Updating results...</span>}
+            {isFetching && (
+              <span className="font-medium text-[#334856]">
+                Refreshing live schedules...
+              </span>
+            )}
           </div>
 
           <div className="space-y-4">
@@ -328,14 +443,20 @@ export function FlightSearchPage() {
           </div>
 
           {data.count > pageSize && (
-            <Card className="flex items-center justify-between px-5 py-3 text-xs text-slate-600">
+            <div className="flex items-center justify-between rounded-2xl border border-[#D5E0E6] bg-white px-5 py-3.5 text-xs text-[#5E717D]">
               <span>
-                Page {page} of {totalPages}
+                Page{" "}
+                <strong className="font-semibold text-[#1E2C35]">{page}</strong>{" "}
+                of{" "}
+                <strong className="font-semibold text-[#1E2C35]">
+                  {totalPages}
+                </strong>
               </span>
               <div className="flex gap-2">
                 <Button
                   size="sm"
                   variant="secondary"
+                  className="rounded-full px-4"
                   disabled={!data.previous}
                   onClick={() =>
                     setAppliedParams((prev) => ({
@@ -349,6 +470,7 @@ export function FlightSearchPage() {
                 <Button
                   size="sm"
                   variant="secondary"
+                  className="rounded-full px-4"
                   disabled={!data.next}
                   onClick={() =>
                     setAppliedParams((prev) => ({
@@ -360,11 +482,10 @@ export function FlightSearchPage() {
                   Next
                 </Button>
               </div>
-            </Card>
+            </div>
           )}
         </div>
       )}
     </div>
   );
 }
-

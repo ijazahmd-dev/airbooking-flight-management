@@ -13,6 +13,7 @@ from django.db.models.deletion import ProtectedError
 from django.utils import timezone
 from rest_framework import status
 
+from .catalog import AIRLINE_NAMES_MAP as AIRLINE_NAMES, AIRPORT_NAMES_MAP as AIRPORT_NAMES
 from .filters import LOCATION_ALIASES
 from .models import Flight
 from .providers import (
@@ -30,53 +31,9 @@ ROUTE_SYNC_CACHE_PREFIX = "airbooking:airlabs_route_sync"
 PROVIDER_HEALTH_CACHE_KEY = "airbooking:provider_health:airlabs"
 STALE_STATUS_CACHE_TTL_SECONDS = 86400  # 24 hours
 ROUTE_SYNC_COOLDOWN_SECONDS = 600  # 10 minutes
+LIVE_TRACKING_FUTURE_WINDOW_HOURS = 36
 
 IATA_3_RE = re.compile(r"^[A-Za-z]{3}$")
-
-AIRLINE_NAMES: dict[str, str] = {
-    "AI": "Air India",
-    "IX": "Air India Express",
-    "6E": "IndiGo",
-    "UK": "Vistara",
-    "SG": "SpiceJet",
-    "QP": "Akasa Air",
-    "EK": "Emirates",
-    "EY": "Etihad Airways",
-    "QR": "Qatar Airways",
-    "BA": "British Airways",
-    "LH": "Lufthansa",
-    "AF": "Air France",
-    "KL": "KLM Royal Dutch Airlines",
-    "SQ": "Singapore Airlines",
-    "JL": "Japan Airlines",
-    "QF": "Qantas",
-    "TK": "Turkish Airlines",
-    "UA": "United Airlines",
-    "DL": "Delta Air Lines",
-    "AA": "American Airlines",
-    "VS": "Virgin Atlantic",
-}
-
-AIRPORT_NAMES: dict[str, str] = {
-    "COK": "Cochin International Airport (Kochi)",
-    "DEL": "Indira Gandhi International Airport (Delhi)",
-    "BOM": "Chhatrapati Shivaji Maharaj International Airport (Mumbai)",
-    "BLR": "Kempegowda International Airport (Bengaluru)",
-    "MAA": "Chennai International Airport",
-    "CCU": "Netaji Subhas Chandra Bose International Airport (Kolkata)",
-    "HYD": "Rajiv Gandhi International Airport (Hyderabad)",
-    "TRV": "Thiruvananthapuram International Airport",
-    "DXB": "Dubai International Airport",
-    "AUH": "Zayed International Airport (Abu Dhabi)",
-    "DOH": "Hamad International Airport (Doha)",
-    "LHR": "London Heathrow Airport",
-    "LGW": "London Gatwick Airport",
-    "SIN": "Singapore Changi Airport",
-    "CDG": "Paris Charles de Gaulle Airport",
-    "FRA": "Frankfurt Airport",
-    "JFK": "John F. Kennedy International Airport (New York)",
-    "SFO": "San Francisco International Airport",
-}
 
 
 class FlightServiceError(Exception):
@@ -232,7 +189,13 @@ def _persist_synced_flight_status(
         update_fields = ["status_last_synced_at", "updated_at"]
         locked.status_last_synced_at = timezone.now()
 
-        if normalized.status_mapped and normalized.normalized_status != locked.flight_status:
+        is_future_flight = locked.departure_time > timezone.now() + timedelta(hours=1)
+        allow_status_update = normalized.status_mapped and not (
+            is_future_flight
+            and normalized.normalized_status
+            in {Flight.FlightStatus.DEPARTED, Flight.FlightStatus.LANDED}
+        )
+        if allow_status_update and normalized.normalized_status != locked.flight_status:
             locked.flight_status = normalized.normalized_status
             update_fields.append("flight_status")
 
@@ -290,6 +253,22 @@ def sync_flight_status(
     return normalized
 
 
+def _is_poisoned_future_cache(flight: Flight, payload: dict) -> bool:
+    if flight.departure_time <= timezone.now() + timedelta(hours=1):
+        return False
+    return payload.get("normalized_status") in {
+        Flight.FlightStatus.DEPARTED,
+        Flight.FlightStatus.LANDED,
+    }
+
+
+def _safe_cache_delete(key: str) -> None:
+    try:
+        cache.delete(key)
+    except Exception:
+        return
+
+
 def get_flight_status(
     flight: Flight,
     *,
@@ -299,17 +278,25 @@ def get_flight_status(
     """
     Retrieve normalized flight status using Redis cache, AirLabs, or fallback.
 
-    Returns LIVE on fresh AirLabs retrieval, CACHED when served from Redis cache or
-    stale backup after a provider failure, and DEMO when AirLabs is unconfigured or
-    unavailable with no prior cached sync.
+    Live AirLabs /flight polling is only active within the operational window
+    (departures within the next 36 hours) so future scheduled legs are never
+    overwritten with today's flight telemetry.
     """
+    now = timezone.now()
+    if flight.departure_time > now + timedelta(hours=LIVE_TRACKING_FUTURE_WINDOW_HOURS):
+        _safe_cache_delete(_live_cache_key(flight.id))
+        _safe_cache_delete(_stale_cache_key(flight.id))
+        return LocalDemoFlightStatusProvider().fetch_flight_status(flight).to_dict()
+
     if not force_refresh:
         cached_live = _safe_cache_get(_live_cache_key(flight.id))
-        if isinstance(cached_live, dict):
+        if isinstance(cached_live, dict) and not _is_poisoned_future_cache(flight, cached_live):
             result = dict(cached_live)
             result["data_source"] = "CACHED"
             result["is_stale"] = False
             return result
+        if isinstance(cached_live, dict):
+            _safe_cache_delete(_live_cache_key(flight.id))
 
     active_provider = provider or AirLabsFlightStatusProvider()
     if active_provider.is_enabled():
@@ -325,11 +312,13 @@ def get_flight_status(
             record_provider_health(succeeded=False, error_message=exc.message)
 
             stale_cached = _safe_cache_get(_stale_cache_key(flight.id))
-            if isinstance(stale_cached, dict):
+            if isinstance(stale_cached, dict) and not _is_poisoned_future_cache(flight, stale_cached):
                 result = dict(stale_cached)
                 result["data_source"] = "CACHED"
                 result["is_stale"] = True
                 return result
+            if isinstance(stale_cached, dict):
+                _safe_cache_delete(_stale_cache_key(flight.id))
 
             if flight.status_last_synced_at is not None:
                 return _build_db_cached_fallback(flight)
@@ -472,6 +461,14 @@ def import_flights_from_airlabs(
         if dep_time >= arr_time or dep_iata == arr_iata:
             skipped_count += 1
             continue
+
+        if (
+            dep_time > now + timedelta(hours=1)
+            and item["flight_status"]
+            in {Flight.FlightStatus.DEPARTED, Flight.FlightStatus.LANDED}
+        ):
+            item["flight_status"] = Flight.FlightStatus.SCHEDULED
+            item["status_mapped"] = False
 
         flight_number = item["flight_number"][:20]
         airline_code = item["airline_iata"][:8]

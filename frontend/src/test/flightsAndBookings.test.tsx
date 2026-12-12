@@ -96,6 +96,7 @@ function renderWithQueryAndRouter(ui: React.ReactNode, initialEntries = ["/"]) {
 describe("Flight search, booking flow, payment states, and My Trips", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.mocked(flightsApi.fetchFlightSuggestions).mockResolvedValue([]);
   });
 
   it("renders flight search results", async () => {
@@ -236,5 +237,118 @@ describe("Flight search, booking flow, payment states, and My Trips", () => {
     await user.click(screen.getByRole("button", { name: /^search$/i }));
 
     expect(await screen.findByText("Flights Destination Page")).toBeInTheDocument();
+  });
+
+  it("shows airport and airline autocomplete suggestions on FlightSearchPage", async () => {
+    vi.mocked(flightsApi.searchFlights).mockResolvedValue({
+      count: 1,
+      next: null,
+      previous: null,
+      results: [sampleFlight],
+    });
+    vi.mocked(flightsApi.fetchFlightSuggestions).mockImplementation(async (type, q) => {
+      if (type === "airport") {
+        return [
+          {
+            iata_code: "COK",
+            name: "Cochin International Airport",
+            city: "Kochi",
+            country_code: "IN",
+          },
+        ];
+      }
+      if (type === "airline" && q.toLowerCase().includes("air")) {
+        return [{ iata_code: "AI", name: "Air India" }];
+      }
+      return [];
+    });
+
+    const user = userEvent.setup();
+    renderWithQueryAndRouter(<FlightSearchPage />, ["/flights"]);
+
+    const originInput = screen.getByLabelText(/^origin$/i);
+    await user.click(originInput);
+    await user.type(originInput, "k");
+
+    const kochiOption = await screen.findByRole("option", {
+      name: /kochi — cochin international airport/i,
+    });
+    await user.click(kochiOption);
+    expect(originInput).toHaveValue("COK");
+
+    const airlineInput = screen.getByLabelText(/^airline$/i);
+    await user.click(airlineInput);
+    await user.type(airlineInput, "air");
+
+    const airIndiaOption = await screen.findByRole("option", {
+      name: /air india/i,
+    });
+    await user.click(airIndiaOption);
+    expect(airlineInput).toHaveValue("Air India");
+  });
+
+  it("validates card fields and runs multi-stage simulated payment authorization", async () => {
+    vi.mocked(bookingsApi.fetchBookingDetail).mockResolvedValue(samplePendingBooking);
+    vi.mocked(bookingsApi.payBooking).mockResolvedValue({
+      detail: "Simulated payment succeeded and booking is confirmed.",
+      booking: {
+        ...samplePendingBooking,
+        booking_status: "CONFIRMED",
+        payment: {
+          id: "pay-2",
+          amount: "300.00",
+          payment_status: "SUCCESS",
+          payment_method: "CARD",
+          transaction_reference: "SIM-TXN-OK123",
+          failure_reason: "",
+          created_at: "2026-12-10T10:02:00Z",
+          updated_at: "2026-12-10T10:02:00Z",
+        },
+      },
+    });
+
+    const user = userEvent.setup();
+    renderWithQueryAndRouter(
+      <Routes>
+        <Route path="/bookings/:id/payment" element={<BookingPaymentPage />} />
+        <Route
+          path="/bookings/:id/confirmation"
+          element={<div>Confirmation Screen</div>}
+        />
+      </Routes>,
+      ["/bookings/booking-1/payment"],
+    );
+
+    const payButton = await screen.findByRole("button", {
+      name: /pay \$300\.00 securely/i,
+    });
+    await user.click(payButton);
+
+    expect(
+      await screen.findByText(/enter a valid 13 to 16-digit card number/i),
+    ).toBeInTheDocument();
+    expect(bookingsApi.payBooking).not.toHaveBeenCalled();
+
+    await user.click(
+      screen.getByRole("button", { name: /auto-fill visa/i }),
+    );
+    await user.click(payButton);
+
+    expect(
+      await screen.findByText(/processing payment/i),
+    ).toBeInTheDocument();
+
+    await waitFor(
+      () => {
+        expect(bookingsApi.payBooking).toHaveBeenCalledWith("booking-1", {
+          payment_method: "CARD",
+        });
+      },
+      { timeout: 3500 },
+    );
+
+    expect(
+      await screen.findByText("Confirmation Screen", {}, { timeout: 4000 }),
+    ).toBeInTheDocument();
   });
 });

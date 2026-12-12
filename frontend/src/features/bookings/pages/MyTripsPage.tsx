@@ -1,9 +1,14 @@
-import { AlertCircle, Briefcase, PlaneTakeoff, RotateCcw, Search } from "lucide-react";
-import { useState } from "react";
+import {
+  AlertCircle,
+  Briefcase,
+  PlaneTakeoff,
+  RotateCcw,
+  Search,
+} from "lucide-react";
+import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 
 import { Button } from "@/components/ui/Button";
-import { Card } from "@/components/ui/Card";
 import { parseApiError } from "@/utils/apiError";
 import { BookingCard } from "../components/BookingCard";
 import { CancelBookingModal } from "../components/CancelBookingModal";
@@ -34,25 +39,39 @@ export function MyTripsPage() {
   const [departureTo, setDepartureTo] = useState("");
   const [ordering, setOrdering] = useState<BookingOrdering>("-created_at");
   const [page, setPage] = useState(1);
-  const [cancellingBooking, setCancellingBooking] = useState<Booking | null>(null);
+  const [cancellingBooking, setCancellingBooking] = useState<Booking | null>(
+    null,
+  );
 
-  const queryParams: BookingQueryParams = {
-    mine: true,
-    page,
-    page_size: 10,
-    ordering,
-    ...(search.trim() ? { search: search.trim() } : {}),
-    ...(paymentStatus ? { payment_status: paymentStatus } : {}),
-    ...(departureFrom ? { departure_from: departureFrom } : {}),
-    ...(departureTo ? { departure_to: departureTo } : {}),
-    ...(activeTab === "upcoming" ? { trip_type: "upcoming" } : {}),
-    ...(activeTab === "past" ? { trip_type: "past" } : {}),
-    ...(activeTab === "pending" ? { booking_status: "PENDING_PAYMENT" } : {}),
-    ...(activeTab === "cancelled" ? { booking_status: "CANCELLED" } : {}),
-    ...(activeTab === "failed" ? { booking_status: "FAILED" } : {}),
-  };
+  const queryParams = useMemo<BookingQueryParams>(
+    () => ({
+      mine: true,
+      page,
+      page_size: 10,
+      ordering,
+      ...(search.trim() ? { search: search.trim() } : {}),
+      ...(paymentStatus ? { payment_status: paymentStatus } : {}),
+      ...(departureFrom ? { departure_from: departureFrom } : {}),
+      ...(departureTo ? { departure_to: departureTo } : {}),
+      ...(activeTab === "upcoming" ? { trip_type: "upcoming" } : {}),
+      ...(activeTab === "past" ? { trip_type: "past" } : {}),
+      ...(activeTab === "pending" ? { booking_status: "PENDING_PAYMENT" } : {}),
+      ...(activeTab === "cancelled" ? { booking_status: "CANCELLED" } : {}),
+      ...(activeTab === "failed" ? { booking_status: "FAILED" } : {}),
+    }),
+    [
+      activeTab,
+      departureFrom,
+      departureTo,
+      ordering,
+      page,
+      paymentStatus,
+      search,
+    ],
+  );
 
-  const { data, isLoading, isFetching, isError, error } = useBookings(queryParams);
+  const { data, isLoading, isFetching, isError, error } =
+    useBookings(queryParams);
   const cancelMutation = useCancelBookingMutation();
 
   const handleTabChange = (tab: TripTabId) => {
@@ -80,33 +99,45 @@ export function MyTripsPage() {
     }
   };
 
+  const hasActiveFilters = Boolean(
+    activeTab !== "all" ||
+      search.trim() ||
+      paymentStatus ||
+      departureFrom ||
+      departureTo,
+  );
   const totalPages = data ? Math.max(1, Math.ceil(data.count / 10)) : 1;
   const parsedError = isError
     ? parseApiError(error, "Unable to load your bookings.")
     : null;
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+    <div className="mx-auto max-w-6xl space-y-6">
+      {/* Editorial Header */}
+      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[#E6EDF1] pb-5">
+        <div className="space-y-1">
+          <span className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#5C7A8C]">
+            Traveler Ledger
+          </span>
+          <h1 className="font-serif-display text-3xl font-semibold tracking-tight text-[#1E2C35] sm:text-4xl">
             My Trips
           </h1>
-          <p className="text-sm text-slate-600">
-            View upcoming and past flights, complete pending payments, or cancel eligible bookings.
+          <p className="text-sm text-[#506573]">
+            Manage upcoming itineraries, settle pending holds, inspect receipts, or cancel eligible bookings.
           </p>
         </div>
 
         <Link
           to="/flights"
-          className="inline-flex items-center gap-2 rounded-lg bg-sky-600 px-4 py-2 text-sm font-medium text-white hover:bg-sky-700"
+          className="inline-flex items-center gap-2 rounded-full bg-[#334856] px-5 py-2.5 text-xs font-medium text-white shadow-xs transition hover:bg-[#273843]"
         >
-          <PlaneTakeoff className="h-4 w-4" />
+          <PlaneTakeoff className="h-3.5 w-3.5" />
           Book New Flight
         </Link>
       </div>
 
-      <div className="flex flex-wrap gap-2">
+      {/* Category Pill Tabs */}
+      <div className="flex flex-wrap items-center gap-2">
         {TRIP_TABS.map((tab) => {
           const active = activeTab === tab.id;
           return (
@@ -114,10 +145,10 @@ export function MyTripsPage() {
               key={tab.id}
               type="button"
               onClick={() => handleTabChange(tab.id)}
-              className={`rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+              className={`rounded-full border px-4 py-1.5 text-xs font-medium transition-colors ${
                 active
-                  ? "border-sky-600 bg-sky-600 text-white"
-                  : "border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:text-slate-900"
+                  ? "border-[#334856] bg-[#334856] text-white"
+                  : "border-[#D5E0E6] bg-white text-[#4D616E] hover:bg-[#EEF2F4] hover:text-[#1E2C35]"
               }`}
             >
               {tab.label}
@@ -126,17 +157,18 @@ export function MyTripsPage() {
         })}
       </div>
 
-      <Card className="p-4">
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5 lg:items-end">
-          <div className="space-y-1">
+      {/* Filter Toolbar */}
+      <section className="rounded-2xl border border-[#D5E0E6] bg-white p-4 shadow-xs sm:p-5">
+        <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-5 lg:items-end">
+          <div className="space-y-1.5">
             <label
               htmlFor="mytrips-search"
-              className="block text-xs font-semibold uppercase tracking-wider text-slate-500"
+              className="block text-[10px] font-semibold uppercase tracking-[0.14em] text-[#5C7A8C]"
             >
-              Search
+              Search Itinerary
             </label>
             <div className="relative">
-              <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#7C9BAE]" />
               <input
                 id="mytrips-search"
                 type="search"
@@ -146,15 +178,15 @@ export function MyTripsPage() {
                   setPage(1);
                 }}
                 placeholder="Ref, flight, airport..."
-                className="w-full rounded-lg border border-slate-300 bg-white py-2 pl-9 pr-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-200"
+                className="w-full rounded-xl border border-[#D5E0E6] bg-[#FAFBFB] py-2 pl-9 pr-3 text-sm text-[#1E2C35] placeholder:text-[#9AAAB5] focus:border-[#5C7A8C] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#D5E0E6]"
               />
             </div>
           </div>
 
-          <div className="space-y-1">
+          <div className="space-y-1.5">
             <label
               htmlFor="mytrips-payment-status"
-              className="block text-xs font-semibold uppercase tracking-wider text-slate-500"
+              className="block text-[10px] font-semibold uppercase tracking-[0.14em] text-[#5C7A8C]"
             >
               Payment Status
             </label>
@@ -165,7 +197,7 @@ export function MyTripsPage() {
                 setPaymentStatus(e.target.value as PaymentStatus | "");
                 setPage(1);
               }}
-              className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-200"
+              className="w-full rounded-xl border border-[#D5E0E6] bg-[#FAFBFB] px-3 py-2 text-sm text-[#1E2C35] focus:border-[#5C7A8C] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#D5E0E6]"
             >
               <option value="">All Payment Statuses</option>
               <option value="PENDING">Pending</option>
@@ -174,10 +206,10 @@ export function MyTripsPage() {
             </select>
           </div>
 
-          <div className="space-y-1">
+          <div className="space-y-1.5">
             <label
               htmlFor="mytrips-dep-from"
-              className="block text-xs font-semibold uppercase tracking-wider text-slate-500"
+              className="block text-[10px] font-semibold uppercase tracking-[0.14em] text-[#5C7A8C]"
             >
               Departure From
             </label>
@@ -189,14 +221,14 @@ export function MyTripsPage() {
                 setDepartureFrom(e.target.value);
                 setPage(1);
               }}
-              className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-200"
+              className="w-full rounded-xl border border-[#D5E0E6] bg-[#FAFBFB] px-3 py-2 text-sm text-[#1E2C35] focus:border-[#5C7A8C] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#D5E0E6]"
             />
           </div>
 
-          <div className="space-y-1">
+          <div className="space-y-1.5">
             <label
               htmlFor="mytrips-dep-to"
-              className="block text-xs font-semibold uppercase tracking-wider text-slate-500"
+              className="block text-[10px] font-semibold uppercase tracking-[0.14em] text-[#5C7A8C]"
             >
               Departure To
             </label>
@@ -208,85 +240,111 @@ export function MyTripsPage() {
                 setDepartureTo(e.target.value);
                 setPage(1);
               }}
-              className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-200"
+              className="w-full rounded-xl border border-[#D5E0E6] bg-[#FAFBFB] px-3 py-2 text-sm text-[#1E2C35] focus:border-[#5C7A8C] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#D5E0E6]"
             />
           </div>
 
-          <div className="flex gap-2">
-            <select
-              aria-label="Sort bookings"
-              value={ordering}
-              onChange={(e) => {
-                setOrdering(e.target.value as BookingOrdering);
-                setPage(1);
-              }}
-              className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-200"
-            >
-              <option value="-created_at">Newest Booked</option>
-              <option value="created_at">Oldest Booked</option>
-              <option value="flight__departure_time">Earliest Departure</option>
-              <option value="-flight__departure_time">Latest Departure</option>
-              <option value="-total_amount">Highest Amount</option>
-            </select>
-            <Button
-              type="button"
-              variant="secondary"
-              onClick={handleResetFilters}
-              title="Reset filters"
-            >
-              <RotateCcw className="h-4 w-4" />
-            </Button>
+          <div className="space-y-1.5">
+            <span className="block text-[10px] font-semibold uppercase tracking-[0.14em] text-[#5C7A8C]">
+              Sort By
+            </span>
+            <div className="flex gap-2">
+              <select
+                aria-label="Sort bookings"
+                value={ordering}
+                onChange={(e) => {
+                  setOrdering(e.target.value as BookingOrdering);
+                  setPage(1);
+                }}
+                className="w-full rounded-xl border border-[#D5E0E6] bg-[#FAFBFB] px-3 py-2 text-sm text-[#1E2C35] focus:border-[#5C7A8C] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#D5E0E6]"
+              >
+                <option value="-created_at">Newest Booked</option>
+                <option value="created_at">Oldest Booked</option>
+                <option value="flight__departure_time">Earliest Departure</option>
+                <option value="-flight__departure_time">Latest Departure</option>
+                <option value="-total_amount">Highest Amount</option>
+              </select>
+              <Button
+                type="button"
+                variant="secondary"
+                className="rounded-xl px-3"
+                onClick={handleResetFilters}
+                title="Reset filters"
+              >
+                <RotateCcw className="h-4 w-4 text-[#5C7A8C]" />
+              </Button>
+            </div>
           </div>
         </div>
-      </Card>
+      </section>
 
+      {/* Results List */}
       {isLoading ? (
         <div className="space-y-4">
           {[1, 2, 3].map((item) => (
-            <Card key={item} className="h-36 animate-pulse bg-slate-100/70 p-6" />
+            <div
+              key={item}
+              className="h-44 animate-pulse rounded-2xl border border-[#D5E0E6] bg-white/80 p-6"
+            />
           ))}
         </div>
       ) : isError ? (
-        <Card className="flex items-start gap-3 border-rose-200 bg-rose-50/70 p-5 text-sm text-rose-700">
+        <div className="flex items-start gap-3 rounded-2xl border border-rose-200 bg-rose-50/80 p-5 text-sm text-rose-700">
           <AlertCircle className="mt-0.5 h-5 w-5 shrink-0" />
           <div>
             <p className="font-semibold">Could not load your trips</p>
             <p className="mt-0.5 text-xs">{parsedError?.message}</p>
           </div>
-        </Card>
+        </div>
       ) : !data || data.results.length === 0 ? (
-        <Card className="flex flex-col items-center justify-center gap-3 p-12 text-center">
-          <Briefcase className="h-10 w-10 text-slate-300" />
-          <p className="text-base font-semibold text-slate-900">
+        <div className="flex flex-col items-center justify-center gap-3 rounded-3xl border border-[#D5E0E6] bg-white p-12 text-center shadow-xs">
+          <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-[#D5E0E6] bg-[#F8FAFB] text-[#7C9BAE]">
+            <Briefcase className="h-6 w-6" />
+          </div>
+          <p className="font-serif-display text-2xl font-semibold text-[#1E2C35]">
             No trips found
           </p>
-          <p className="max-w-md text-xs text-slate-500">
-            {activeTab === "all" && !search && !paymentStatus && !departureFrom && !departureTo
+          <p className="max-w-md text-xs text-[#5E717D]">
+            {!hasActiveFilters
               ? "You haven't booked any flights yet. Search available routes to plan your next trip."
               : "No bookings match the selected filters."}
           </p>
-          <div className="mt-1 flex gap-2">
-            {activeTab !== "all" || search || paymentStatus || departureFrom || departureTo ? (
-              <Button size="sm" variant="secondary" onClick={handleResetFilters}>
+          <div className="mt-2 flex flex-wrap justify-center gap-2.5">
+            {hasActiveFilters && (
+              <Button
+                size="sm"
+                variant="secondary"
+                className="rounded-full px-4"
+                onClick={handleResetFilters}
+              >
                 Clear Filters
               </Button>
-            ) : null}
+            )}
             <Link
               to="/flights"
-              className="inline-flex items-center rounded-lg bg-sky-600 px-3.5 py-1.5 text-xs font-medium text-white hover:bg-sky-700"
+              className="inline-flex items-center rounded-full bg-[#334856] px-4 py-2 text-xs font-medium text-white hover:bg-[#273843]"
             >
               Browse Flights
             </Link>
           </div>
-        </Card>
+        </div>
       ) : (
         <div className="space-y-4">
-          <div className="flex items-center justify-between text-xs text-slate-600">
+          <div className="flex items-center justify-between px-1 text-xs text-[#5E717D]">
             <span>
-              Showing <span className="font-semibold text-slate-900">{data.results.length}</span> of{" "}
-              <span className="font-semibold text-slate-900">{data.count}</span> booking(s)
+              Showing{" "}
+              <span className="font-semibold text-[#1E2C35]">
+                {data.results.length}
+              </span>{" "}
+              of{" "}
+              <span className="font-semibold text-[#1E2C35]">
+                {data.count}
+              </span>{" "}
+              booking(s)
             </span>
-            {isFetching && <span className="text-sky-600">Refreshing...</span>}
+            {isFetching && (
+              <span className="font-medium text-[#5C7A8C]">Refreshing...</span>
+            )}
           </div>
 
           <div className="space-y-4">
@@ -300,14 +358,19 @@ export function MyTripsPage() {
           </div>
 
           {data.count > 10 && (
-            <Card className="flex items-center justify-between px-5 py-3 text-xs text-slate-600">
+            <div className="flex items-center justify-between rounded-2xl border border-[#D5E0E6] bg-white px-5 py-3 text-xs text-[#5E717D] shadow-xs">
               <span>
-                Page {page} of {totalPages}
+                Page <span className="font-semibold text-[#1E2C35]">{page}</span>{" "}
+                of{" "}
+                <span className="font-semibold text-[#1E2C35]">
+                  {totalPages}
+                </span>
               </span>
               <div className="flex gap-2">
                 <Button
                   size="sm"
                   variant="secondary"
+                  className="rounded-full px-4"
                   disabled={!data.previous}
                   onClick={() => setPage((p) => Math.max(1, p - 1))}
                 >
@@ -316,13 +379,14 @@ export function MyTripsPage() {
                 <Button
                   size="sm"
                   variant="secondary"
+                  className="rounded-full px-4"
                   disabled={!data.next}
                   onClick={() => setPage((p) => p + 1)}
                 >
                   Next
                 </Button>
               </div>
-            </Card>
+            </div>
           )}
         </div>
       )}
@@ -336,4 +400,3 @@ export function MyTripsPage() {
     </div>
   );
 }
-

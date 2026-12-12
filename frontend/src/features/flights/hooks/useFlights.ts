@@ -1,20 +1,27 @@
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
 import { parseApiError } from "@/utils/apiError";
 import {
   fetchFlightDetail,
   fetchFlightStatus,
+  fetchFlightSuggestions,
   searchFlights,
 } from "../services/flightsApi";
-import type { FlightSearchParams } from "../types/flight.types";
+import type {
+  FlightSearchParams,
+  FlightSuggestionType,
+  PublicFlight,
+} from "../types/flight.types";
 
 export const FLIGHT_KEYS = {
   all: ["flights"] as const,
   search: (params: FlightSearchParams) => ["flights", "search", params] as const,
   detail: (id: string) => ["flights", "detail", id] as const,
   status: (id: string) => ["flights", "status", id] as const,
+  suggestions: (type: FlightSuggestionType, q: string) =>
+    ["flights", "suggestions", type, q] as const,
 };
 
 const DEFAULT_STATUS_POLL_MS = 60_000;
@@ -27,11 +34,31 @@ export function useSearchFlights(params: FlightSearchParams) {
   });
 }
 
-export function useFlightDetail(id: string | undefined) {
+export function useFlightSuggestions(
+  type: FlightSuggestionType,
+  query: string,
+  enabled: boolean,
+) {
+  return useQuery({
+    queryKey: FLIGHT_KEYS.suggestions(type, query.trim().toLowerCase()),
+    queryFn: () => fetchFlightSuggestions(type, query, 8),
+    enabled,
+    staleTime: 5 * 60_000,
+    placeholderData: keepPreviousData,
+  });
+}
+
+export function useFlightDetail(id: string | undefined, alwaysFresh = false) {
   return useQuery({
     queryKey: FLIGHT_KEYS.detail(id || ""),
     queryFn: () => fetchFlightDetail(id!),
     enabled: Boolean(id),
+    ...(alwaysFresh
+      ? {
+          staleTime: 0,
+          refetchOnMount: "always" as const,
+        }
+      : {}),
   });
 }
 
@@ -50,6 +77,15 @@ export function useFlightStatus(
     refetchInterval: refetchIntervalMs,
     refetchIntervalInBackground: false,
   });
+
+  useEffect(() => {
+    if (!id || !query.data) return;
+    const cachedDetail = queryClient.getQueryData<PublicFlight>(FLIGHT_KEYS.detail(id));
+    if (cachedDetail && cachedDetail.flight_status !== query.data.normalized_status) {
+      void queryClient.invalidateQueries({ queryKey: FLIGHT_KEYS.detail(id) });
+      void queryClient.invalidateQueries({ queryKey: FLIGHT_KEYS.all });
+    }
+  }, [id, query.data, queryClient]);
 
   const refreshNow = async () => {
     if (!id || isManualRefreshing) return;

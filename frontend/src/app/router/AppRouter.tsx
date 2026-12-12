@@ -3,6 +3,7 @@ import { Navigate, Route, Routes } from "react-router-dom";
 
 import { AppShell } from "@/components/layout/AppShell";
 import { LoadingScreen } from "@/components/shared/LoadingScreen";
+import { useAuth } from "@/features/auth/context/AuthContext";
 import { AdminRoute, ProtectedRoute, PublicOnlyRoute } from "./RouteGuards";
 
 const HomePage = lazy(() =>
@@ -81,11 +82,6 @@ const AdminDashboardPage = lazy(() =>
     default: m.AdminDashboardPage,
   })),
 );
-const PendingApprovalsPage = lazy(() =>
-  import("@/features/admin/pages/PendingApprovalsPage").then((m) => ({
-    default: m.PendingApprovalsPage,
-  })),
-);
 const UserManagementPage = lazy(() =>
   import("@/features/admin/pages/UserManagementPage").then((m) => ({
     default: m.UserManagementPage,
@@ -102,12 +98,36 @@ const AdminBookingsPage = lazy(() =>
   })),
 );
 
+function HomeOrAdminRedirect() {
+  const { isAuthenticated, isApproved, isAdmin } = useAuth();
+  if (isAuthenticated && isApproved && isAdmin) {
+    return <Navigate to="/admin/dashboard" replace />;
+  }
+  return <HomePage />;
+}
+
+function UserOnlyMyTrips() {
+  const { isAdmin } = useAuth();
+  if (isAdmin) {
+    return <Navigate to="/admin/bookings" replace />;
+  }
+  return <MyTripsPage />;
+}
+
+function UserOnlyDashboard() {
+  const { isAdmin } = useAuth();
+  if (isAdmin) {
+    return <Navigate to="/admin/dashboard" replace />;
+  }
+  return <UserDashboardPage />;
+}
+
 export function AppRouter() {
   return (
     <AppShell>
       <Suspense fallback={<LoadingScreen message="Loading page..." />}>
         <Routes>
-          <Route path="/" element={<HomePage />} />
+          <Route path="/" element={<HomeOrAdminRedirect />} />
 
           {/* Public Flight Search & Details */}
           <Route path="/flights" element={<FlightSearchPage />} />
@@ -122,7 +142,7 @@ export function AppRouter() {
           <Route path="/account-rejected" element={<RejectedAccountPage />} />
 
           <Route element={<ProtectedRoute />}>
-            <Route path="/dashboard" element={<UserDashboardPage />} />
+            <Route path="/dashboard" element={<UserOnlyDashboard />} />
             <Route path="/profile" element={<ProfilePage />} />
             <Route path="/flights/:id/book" element={<BookFlightPage />} />
             <Route path="/bookings/:id/payment" element={<BookingPaymentPage />} />
@@ -130,16 +150,18 @@ export function AppRouter() {
               path="/bookings/:id/confirmation"
               element={<BookingConfirmationPage />}
             />
-            <Route path="/my-trips" element={<MyTripsPage />} />
+            <Route path="/my-trips" element={<UserOnlyMyTrips />} />
             <Route path="/my-trips/:id" element={<BookingDetailsPage />} />
           </Route>
 
           <Route element={<AdminRoute />}>
             <Route path="/admin/dashboard" element={<AdminDashboardPage />} />
-            <Route path="/admin/approvals" element={<PendingApprovalsPage />} />
+            <Route path="/admin/approvals" element={<Navigate to="/admin/users" replace />} />
+            <Route path="/admin/users/pending" element={<Navigate to="/admin/users" replace />} />
             <Route path="/admin/users" element={<UserManagementPage />} />
             <Route path="/admin/flights" element={<AdminFlightsPage />} />
             <Route path="/admin/bookings" element={<AdminBookingsPage />} />
+            <Route path="/admin/bookings/:id" element={<BookingDetailsPage />} />
           </Route>
 
           <Route path="*" element={<Navigate to="/" replace />} />

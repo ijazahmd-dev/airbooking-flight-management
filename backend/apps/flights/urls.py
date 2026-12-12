@@ -9,12 +9,14 @@ from .views import (
     PublicFlightDetailView,
     PublicFlightSearchView,
     PublicFlightStatusView,
+    PublicFlightSuggestionView,
 )
 
 urlpatterns = [
     # Public flight search, details & status
     path("flights/", PublicFlightSearchView.as_view(), name="flight-list"),
     path("flights/search/", PublicFlightSearchView.as_view(), name="flight-search"),
+    path("flights/suggestions/", PublicFlightSuggestionView.as_view(), name="flight-suggestions"),
     path("flights/<uuid:id>/", PublicFlightDetailView.as_view(), name="flight-detail"),
     path("flights/<uuid:id>/status/", PublicFlightStatusView.as_view(), name="flight-status"),
     # Admin flight management
