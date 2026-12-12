@@ -1,0 +1,24 @@
+{% extends "emails/base_email.txt" %}
+
+{% block content %}
+BOOKING CONFIRMED — {{ booking_reference }}
+
+Hello {{ customer_name }},
+
+Your AirBooking reservation has been confirmed via simulated payment authorization.
+
+Reservation Details:
+- Booking Reference: {{ booking_reference }}
+- Airline & Flight:  {{ airline }} ({{ flight_number }})
+- Departure:         {{ origin_iata }} - {{ origin }} ({{ departure_display }})
+- Arrival:           {{ destination_iata }} - {{ destination }} ({{ arrival_display }})
+- Seats Reserved:    {{ seats }}
+- Total Amount:      ${{ total_amount }}
+
+Important Notice:
+This confirmation reflects a reservation recorded in AirBooking's simulated payment workflow.
+It is not an airline-issued ticket or official boarding pass.
+
+View Booking Details: {{ booking_url }}
+{% endblock %}
+

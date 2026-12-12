@@ -21,9 +21,14 @@ export interface BookingFlightSummary {
   destination: string;
   destination_iata: string;
   departure_time: string;
+  estimated_departure_time?: string | null;
   arrival_time: string;
   duration_minutes: number;
   flight_status: FlightStatus;
+  departure_delay_minutes?: number | null;
+  arrival_delay_minutes?: number | null;
+  departure_terminal?: string;
+  departure_gate?: string;
 }
 
 export interface PaymentSummary {
@@ -33,6 +38,17 @@ export interface PaymentSummary {
   payment_method: PaymentMethod;
   transaction_reference: string;
   failure_reason: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export type ReviewEligibilityStatus = "ELIGIBLE" | "SUBMITTED" | "NOT_ELIGIBLE";
+
+export interface BookingReviewSummary {
+  id: string;
+  rating: number;
+  comment: string;
+  is_visible: boolean;
   created_at: string;
   updated_at: string;
 }
@@ -50,6 +66,8 @@ export interface Booking {
   booking_status: BookingStatus;
   can_cancel: boolean;
   payment: PaymentSummary | null;
+  review_eligibility?: ReviewEligibilityStatus;
+  review?: BookingReviewSummary | null;
   created_at: string;
   updated_at: string;
 }
@@ -71,6 +89,7 @@ export interface BookingQueryParams {
   search?: string;
   ordering?: BookingOrdering;
   mine?: boolean;
+  review_eligible?: boolean;
   page?: number;
   page_size?: number;
 }

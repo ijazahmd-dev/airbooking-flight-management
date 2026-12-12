@@ -5,6 +5,7 @@ import { toast } from "sonner";
 
 import { RoleBadge } from "@/components/shared/StatusBadge";
 import { useAuth } from "@/features/auth/context/AuthContext";
+import { JourneyFeedbackPrompt } from "@/features/reviews/components/JourneyFeedbackPrompt";
 import { LogoutConfirmModal } from "./LogoutConfirmModal";
 
 interface AppShellProps {
@@ -40,6 +41,8 @@ export function AppShell({ children }: AppShellProps) {
         { to: "/admin/users", label: "User Management" },
         { to: "/admin/flights", label: "Flight Management" },
         { to: "/admin/bookings", label: "Booking Management" },
+        { to: "/admin/reviews", label: "Reviews" },
+        { to: "/admin/notifications", label: "Notifications" },
       ]
     : [
         { to: "/", label: "Home" },
@@ -273,6 +276,8 @@ export function AppShell({ children }: AppShellProps) {
         {children}
       </main>
 
+      <JourneyFeedbackPrompt />
+
       <footer className="border-t border-[#D5E0E6] bg-[#EEF2F4]/80 text-[#5E717D]">
         <div className="mx-auto grid max-w-7xl gap-8 px-4 py-10 text-xs sm:grid-cols-2 sm:px-6 lg:grid-cols-4 lg:px-8">
           <div className="space-y-2.5 sm:col-span-2 lg:col-span-1">
@@ -314,6 +319,16 @@ export function AppShell({ children }: AppShellProps) {
                   <li>
                     <Link to="/admin/bookings" className="hover:text-[#1E2C35]">
                       Booking Management
+                    </Link>
+                  </li>
+                  <li>
+                    <Link to="/admin/reviews" className="hover:text-[#1E2C35]">
+                      Review Moderation
+                    </Link>
+                  </li>
+                  <li>
+                    <Link to="/admin/notifications" className="hover:text-[#1E2C35]">
+                      Email Notifications
                     </Link>
                   </li>
                 </>

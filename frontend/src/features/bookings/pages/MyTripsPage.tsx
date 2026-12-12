@@ -123,7 +123,7 @@ export function MyTripsPage() {
             My Trips
           </h1>
           <p className="text-sm text-[#506573]">
-            Manage upcoming itineraries, settle pending holds, inspect receipts, or cancel eligible bookings.
+            Manage upcoming itineraries, settle pending holds, inspect receipts, or cancel eligible bookings. Booking and flight alert emails are queued asynchronously to your registered email address.
           </p>
         </div>
 

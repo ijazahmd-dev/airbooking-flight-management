@@ -53,6 +53,8 @@ LOCAL_APPS = [
     "apps.flights",
     "apps.bookings",
     "apps.dashboard",
+    "apps.reviews",
+    "apps.notifications",
 ]
 
 INSTALLED_APPS = DJANGO_APPS + THIRD_PARTY_APPS + LOCAL_APPS
@@ -147,17 +149,19 @@ REST_FRAMEWORK = {
     "PAGE_SIZE": 10,
     "DEFAULT_THROTTLE_CLASSES": (
         "rest_framework.throttling.AnonRateThrottle",
-        "rest_framework.throttling.UserRateThrottle",
-        "rest_framework.throttling.ScopedRateThrottle",
+        "apps.accounts.throttling.NonAdminUserRateThrottle",
+        "apps.accounts.throttling.NonAdminScopedRateThrottle",
     ),
     "DEFAULT_THROTTLE_RATES": {
-        "anon": "120/minute",
-        "user": "300/minute",
-        "auth_login": "15/minute",
-        "auth_register": "10/minute",
-        "auth_refresh": "60/minute",
+        "anon": "120/hour",
+        "user": "1000/hour",
+        "auth_login": "10/minute",
+        "auth_register": "15/hour",
+        "auth_refresh": "60/hour",
         "flight_status": "60/minute",
-        "booking_create": "30/minute",
+        "booking_create": "15/hour",
+        "booking_pay": "15/hour",
+        "review_create": "15/hour",
     },
     "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
 }
@@ -208,6 +212,9 @@ CELERY_TASK_SERIALIZER = "json"
 CELERY_RESULT_SERIALIZER = "json"
 CELERY_TIMEZONE = "UTC"
 CELERY_TASK_TRACK_STARTED = True
+CELERY_TASK_SOFT_TIME_LIMIT = 60
+CELERY_TASK_TIME_LIMIT = 90
+CELERY_BROKER_CONNECTION_RETRY_ON_STARTUP = True
 
 # Email
 EMAIL_BACKEND = env("EMAIL_BACKEND", default="django.core.mail.backends.console.EmailBackend")
@@ -222,6 +229,7 @@ DEFAULT_FROM_EMAIL = env(
     "DEFAULT_FROM_EMAIL",
     default=EMAIL_HOST_USER or "noreply@airbooking.local",
 )
+FRONTEND_BASE_URL = env("FRONTEND_BASE_URL", default="http://localhost:5173").rstrip("/")
 
 # External Flight Status Provider
 AIRLABS_ENABLED = env("AIRLABS_ENABLED")
@@ -235,6 +243,10 @@ CELERY_BEAT_SCHEDULE = {
     "sync-upcoming-flight-statuses": {
         "task": "apps.flights.tasks.sync_upcoming_flight_statuses",
         "schedule": FLIGHT_STATUS_SYNC_INTERVAL_SECONDS,
+    },
+    "recover-pending-notifications": {
+        "task": "apps.notifications.tasks.recover_pending_notifications",
+        "schedule": 60,
     },
 }
 

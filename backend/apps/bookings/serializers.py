@@ -1,9 +1,15 @@
 """Serializers for booking creation, retrieval, simulated payment, and cancellation."""
 
+from datetime import timedelta
+
 from django.utils import timezone
 from rest_framework import serializers
 
 from apps.flights.models import Flight
+from apps.reviews.services import (
+    get_booking_review_instance,
+    get_booking_review_status,
+)
 from .models import Booking, Payment
 
 
@@ -11,6 +17,7 @@ class BookingFlightSummarySerializer(serializers.ModelSerializer):
     """Flight snapshot displayed inside booking payloads."""
 
     duration_minutes = serializers.IntegerField(read_only=True)
+    estimated_departure_time = serializers.SerializerMethodField()
 
     class Meta:
         model = Flight
@@ -25,11 +32,21 @@ class BookingFlightSummarySerializer(serializers.ModelSerializer):
             "destination",
             "destination_iata",
             "departure_time",
+            "estimated_departure_time",
             "arrival_time",
             "duration_minutes",
             "flight_status",
+            "departure_delay_minutes",
+            "arrival_delay_minutes",
+            "departure_terminal",
+            "departure_gate",
         )
         read_only_fields = fields
+
+    def get_estimated_departure_time(self, obj: Flight) -> str | None:
+        if obj.departure_delay_minutes and obj.departure_delay_minutes > 0:
+            return (obj.departure_time + timedelta(minutes=obj.departure_delay_minutes)).isoformat()
+        return None
 
 
 class PaymentSummarySerializer(serializers.ModelSerializer):
@@ -50,14 +67,27 @@ class PaymentSummarySerializer(serializers.ModelSerializer):
         read_only_fields = fields
 
 
+class BookingReviewSummarySerializer(serializers.Serializer):
+    """Compact review summary embedded in booking payloads."""
+
+    id = serializers.UUIDField(read_only=True)
+    rating = serializers.IntegerField(read_only=True)
+    comment = serializers.CharField(read_only=True)
+    is_visible = serializers.BooleanField(read_only=True)
+    created_at = serializers.DateTimeField(read_only=True)
+    updated_at = serializers.DateTimeField(read_only=True)
+
+
 class BookingSerializer(serializers.ModelSerializer):
-    """Full booking payload with flight and payment summaries."""
+    """Full booking payload with flight, payment, and review summaries."""
 
     flight = BookingFlightSummarySerializer(read_only=True)
     payment = PaymentSummarySerializer(read_only=True, allow_null=True)
     user_email = serializers.EmailField(source="user.email", read_only=True)
     user_full_name = serializers.CharField(source="user.full_name", read_only=True)
     can_cancel = serializers.SerializerMethodField()
+    review_eligibility = serializers.SerializerMethodField()
+    review = serializers.SerializerMethodField()
 
     class Meta:
         model = Booking
@@ -73,6 +103,8 @@ class BookingSerializer(serializers.ModelSerializer):
             "total_amount",
             "booking_status",
             "can_cancel",
+            "review_eligibility",
+            "review",
             "payment",
             "created_at",
             "updated_at",
@@ -89,6 +121,15 @@ class BookingSerializer(serializers.ModelSerializer):
                 not in {Flight.FlightStatus.DEPARTED, Flight.FlightStatus.LANDED}
             )
         return False
+
+    def get_review_eligibility(self, obj: Booking) -> str:
+        return get_booking_review_status(obj)
+
+    def get_review(self, obj: Booking) -> dict | None:
+        review_obj = get_booking_review_instance(obj)
+        if review_obj is None:
+            return None
+        return BookingReviewSummarySerializer(review_obj).data
 
 
 class BookingQuerySerializer(serializers.Serializer):
@@ -110,6 +151,7 @@ class BookingQuerySerializer(serializers.Serializer):
     departure_to = serializers.DateField(required=False)
     search = serializers.CharField(required=False, allow_blank=True, max_length=120)
     mine = serializers.BooleanField(required=False)
+    review_eligible = serializers.BooleanField(required=False)
     page = serializers.IntegerField(required=False, min_value=1)
     page_size = serializers.IntegerField(required=False, min_value=1, max_value=50)
     ordering = serializers.ChoiceField(

@@ -34,8 +34,11 @@ class BookingListCreateView(generics.ListCreateAPIView):
     """List bookings (with filtering/sorting/pagination) or reserve seats on a flight."""
 
     permission_classes = [IsApprovedUser]
-    throttle_scope = "booking_create"
     pagination_class = BookingPagination
+
+    def initial(self, request, *args, **kwargs):
+        self.throttle_scope = "booking_create" if request.method == "POST" else None
+        super().initial(request, *args, **kwargs)
     filter_backends = [DjangoFilterBackend, SearchFilter, OrderingFilter]
     filterset_class = BookingFilter
     search_fields = [
@@ -57,7 +60,7 @@ class BookingListCreateView(generics.ListCreateAPIView):
     def get_queryset(self):
         if getattr(self, "swagger_fake_view", False):
             return Booking.objects.none()
-        base_qs = Booking.objects.select_related("flight", "payment", "user")
+        base_qs = Booking.objects.select_related("flight", "payment", "user", "review")
         mine_param = self.request.query_params.get("mine", "").lower()
         if self.request.user.role == User.Role.ADMIN and mine_param not in {"1", "true"}:
             return base_qs
@@ -126,7 +129,7 @@ class BookingDetailView(generics.RetrieveAPIView):
 
     permission_classes = [IsBookingOwnerOrAdmin]
     serializer_class = BookingSerializer
-    queryset = Booking.objects.select_related("flight", "payment", "user")
+    queryset = Booking.objects.select_related("flight", "payment", "user", "review")
     lookup_field = "id"
 
 
@@ -134,6 +137,7 @@ class BookingPayView(APIView):
     """Process a simulated payment for a PENDING_PAYMENT booking."""
 
     permission_classes = [IsBookingOwnerOrAdmin]
+    throttle_scope = "booking_pay"
 
     @extend_schema(
         tags=["Bookings"],
@@ -245,7 +249,7 @@ class AdminBookingListView(generics.ListAPIView):
     ordering = ["-created_at"]
 
     def get_queryset(self):
-        return Booking.objects.select_related("flight", "payment", "user")
+        return Booking.objects.select_related("flight", "payment", "user", "review")
 
     def list(self, request, *args, **kwargs):
         query_validator = BookingQuerySerializer(data=request.query_params)

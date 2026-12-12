@@ -106,6 +106,11 @@ export function BookingConfirmationPage() {
                 </span>{" "}
                 &bull; Issued {formatDateTime(booking.updated_at)}
               </p>
+              {booking.booking_status === "CONFIRMED" && (
+                <p className="mt-1.5 text-xs text-[#465B68]">
+                  Your booking is confirmed. A confirmation email will be sent to your registered email address ({booking.user_email}).
+                </p>
+              )}
             </div>
           </div>
 

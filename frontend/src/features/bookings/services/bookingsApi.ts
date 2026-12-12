@@ -20,6 +20,9 @@ export function buildBookingQueryParams(
   if (params.search?.trim()) cleanParams.search = params.search.trim();
   if (params.ordering) cleanParams.ordering = params.ordering;
   if (params.mine) cleanParams.mine = true;
+  if (params.review_eligible !== undefined) {
+    cleanParams.review_eligible = params.review_eligible;
+  }
   if (params.page) cleanParams.page = params.page;
   if (params.page_size) cleanParams.page_size = params.page_size;
   return cleanParams;

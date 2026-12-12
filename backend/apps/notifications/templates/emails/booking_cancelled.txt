@@ -1,0 +1,22 @@
+{% extends "emails/base_email.txt" %}
+
+{% block content %}
+BOOKING CANCELLED — {{ booking_reference }}
+
+Hello {{ customer_name }},
+
+Your AirBooking reservation {{ booking_reference }} has been cancelled and its reserved seats have been restored.
+
+Cancellation Summary:
+- Booking Reference:   {{ booking_reference }}
+- Flight:              {{ airline }} ({{ flight_number }}) - {{ origin_iata }} to {{ destination_iata }}
+- Scheduled Departure: {{ departure_display }}
+- Cancelled Seats:     {{ cancelled_seats }}
+- Status:              CANCELLED
+
+Payment Note:
+This cancellation reflects an AirBooking reservation update. Because AirBooking uses a simulated payment workflow, no real refund transaction is performed.
+
+View Booking Details: {{ booking_url }}
+{% endblock %}
+

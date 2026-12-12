@@ -13,6 +13,10 @@ from django.db.models.deletion import ProtectedError
 from django.utils import timezone
 from rest_framework import status
 
+from apps.notifications.services import (
+    queue_flight_cancellation_notifications,
+    queue_flight_delay_notifications,
+)
 from .catalog import AIRLINE_NAMES_MAP as AIRLINE_NAMES, AIRPORT_NAMES_MAP as AIRPORT_NAMES
 from .filters import LOCATION_ALIASES
 from .models import Flight
@@ -67,15 +71,104 @@ def create_flight(validated_data: dict) -> Flight:
         ) from exc
 
 
+def _parse_iso_datetime(value: str | None) -> datetime | None:
+    if not value:
+        return None
+    try:
+        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    if timezone.is_naive(parsed):
+        parsed = timezone.make_aware(parsed, dt_timezone.utc)
+    return parsed
+
+
+MEANINGFUL_DELAY_THRESHOLD_MINUTES = 15
+
+
+def _notify_for_flight_transition(
+    *,
+    flight: Flight,
+    prev_status: str,
+    prev_departure: datetime,
+    prev_delay: int | None,
+    estimated_departure_iso: str | None = None,
+) -> None:
+    """Queue flight delay (>=15m or DELAYED) or cancellation alerts for confirmed bookings."""
+    if flight.flight_status == Flight.FlightStatus.CANCELLED:
+        if prev_status != Flight.FlightStatus.CANCELLED:
+            queue_flight_cancellation_notifications(flight=flight)
+        return
+
+    estimated_dep_dt = _parse_iso_datetime(estimated_departure_iso)
+    delay_minutes = flight.departure_delay_minutes
+    if delay_minutes is None and estimated_dep_dt and estimated_dep_dt > prev_departure:
+        delay_minutes = max(1, int((estimated_dep_dt - prev_departure).total_seconds() // 60))
+    if delay_minutes is None and flight.departure_time > prev_departure:
+        delay_minutes = max(1, int((flight.departure_time - prev_departure).total_seconds() // 60))
+
+    min_delta = timedelta(minutes=MEANINGFUL_DELAY_THRESHOLD_MINUTES)
+    status_became_delayed = (
+        prev_status != Flight.FlightStatus.DELAYED
+        and flight.flight_status == Flight.FlightStatus.DELAYED
+    )
+    departure_shifted_meaningfully = (flight.departure_time - prev_departure) >= min_delta
+    estimated_dep_meaningful = bool(
+        estimated_dep_dt and (estimated_dep_dt - prev_departure) >= min_delta
+    )
+    delay_changed_meaningfully = bool(
+        flight.departure_delay_minutes is not None
+        and flight.departure_delay_minutes >= MEANINGFUL_DELAY_THRESHOLD_MINUTES
+        and abs(flight.departure_delay_minutes - (prev_delay or 0))
+        >= MEANINGFUL_DELAY_THRESHOLD_MINUTES
+    )
+
+    if not (
+        status_became_delayed
+        or departure_shifted_meaningfully
+        or estimated_dep_meaningful
+        or delay_changed_meaningfully
+    ):
+        return
+
+    if estimated_dep_dt and estimated_dep_dt > prev_departure:
+        updated_dep = estimated_dep_dt
+    elif flight.departure_time > prev_departure:
+        updated_dep = flight.departure_time
+    elif delay_minutes:
+        updated_dep = flight.departure_time + timedelta(minutes=delay_minutes)
+    else:
+        updated_dep = flight.departure_time
+
+    queue_flight_delay_notifications(
+        flight=flight,
+        previous_departure=prev_departure,
+        new_departure=updated_dep,
+        delay_minutes=delay_minutes,
+    )
+
+
 def update_flight(flight: Flight, validated_data: dict) -> Flight:
     """Update an existing flight safely inside an atomic database transaction."""
     try:
         with transaction.atomic():
+            locked = Flight.objects.select_for_update().get(pk=flight.pk)
+            prev_status = locked.flight_status
+            prev_departure = locked.departure_time
+            prev_delay = locked.departure_delay_minutes
+
             for attr, value in validated_data.items():
-                setattr(flight, attr, value)
-            flight.full_clean()
-            flight.save()
-            return flight
+                setattr(locked, attr, value)
+            locked.full_clean()
+            locked.save()
+
+            _notify_for_flight_transition(
+                flight=locked,
+                prev_status=prev_status,
+                prev_departure=prev_departure,
+                prev_delay=prev_delay,
+            )
+            return locked
     except IntegrityError as exc:
         raise FlightServiceError(
             detail="A flight with this flight number and departure time already exists.",
@@ -186,6 +279,10 @@ def _persist_synced_flight_status(
     """
     with transaction.atomic():
         locked = Flight.objects.select_for_update().get(pk=flight.pk)
+        prev_status = locked.flight_status
+        prev_departure = locked.departure_time
+        prev_delay = locked.departure_delay_minutes
+
         update_fields = ["status_last_synced_at", "updated_at"]
         locked.status_last_synced_at = timezone.now()
 
@@ -222,6 +319,19 @@ def _persist_synced_flight_status(
             update_fields.append("aircraft_icao")
 
         locked.save(update_fields=update_fields)
+
+        if (
+            normalized.data_source == "LIVE"
+            and not normalized.is_stale
+            and normalized.status_mapped
+        ):
+            _notify_for_flight_transition(
+                flight=locked,
+                prev_status=prev_status,
+                prev_departure=prev_departure,
+                prev_delay=prev_delay,
+                estimated_departure_iso=normalized.estimated_departure,
+            )
 
 
 def _store_status_caches(flight: Flight, payload: dict) -> None:
@@ -511,6 +621,10 @@ def import_flights_from_airlabs(
                 .first()
             )
             if existing is not None:
+                prev_status = existing.flight_status
+                prev_departure = existing.departure_time
+                prev_delay = existing.departure_delay_minutes
+
                 update_fields = ["status_last_synced_at", "updated_at"]
                 existing.status_last_synced_at = now
                 if item["status_mapped"] and item["flight_status"] != existing.flight_status:
@@ -530,6 +644,14 @@ def import_flights_from_airlabs(
                         setattr(existing, field_name, val)
                         update_fields.append(field_name)
                 existing.save(update_fields=update_fields)
+
+                if item["status_mapped"]:
+                    _notify_for_flight_transition(
+                        flight=existing,
+                        prev_status=prev_status,
+                        prev_departure=prev_departure,
+                        prev_delay=prev_delay,
+                    )
                 updated_count += 1
                 continue
 

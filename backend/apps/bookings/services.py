@@ -9,6 +9,11 @@ from rest_framework import status
 
 from apps.accounts.models import User
 from apps.flights.models import Flight
+from apps.notifications.services import (
+    queue_booking_cancelled_notification,
+    queue_booking_confirmed_notification,
+    queue_payment_failed_notification,
+)
 from .models import Booking, Payment
 from .tasks import UNPAID_BOOKING_EXPIRY_MINUTES, expire_unpaid_booking
 
@@ -146,7 +151,7 @@ def create_booking(*, user: User, flight_id, seats: int) -> Booking:
         booking_id = str(booking.id)
         transaction.on_commit(lambda: _dispatch_booking_expiry(booking_id))
 
-    return Booking.objects.select_related("flight", "payment", "user").get(pk=booking.pk)
+    return Booking.objects.select_related("flight", "payment", "user", "review").get(pk=booking.pk)
 
 
 def process_simulated_payment(
@@ -160,7 +165,7 @@ def process_simulated_payment(
     with transaction.atomic():
         booking = (
             Booking.objects.select_for_update()
-            .select_related("flight")
+            .select_related("flight", "user")
             .filter(pk=booking_id)
             .first()
         )
@@ -211,14 +216,15 @@ def process_simulated_payment(
             _restore_flight_seats_locked(booking)
             booking.booking_status = Booking.BookingStatus.FAILED
             booking.save(update_fields=["booking_status", "seats_restored", "updated_at"])
-            Payment.objects.create(
+            failed_payment = Payment.objects.create(
                 booking=booking,
                 amount=booking.total_amount,
                 payment_status=Payment.PaymentStatus.FAILED,
                 payment_method=payment_method,
                 failure_reason="Flight is no longer available for booking.",
             )
-            return Booking.objects.select_related("flight", "payment", "user").get(pk=booking.pk)
+            queue_payment_failed_notification(booking, failed_payment)
+            return Booking.objects.select_related("flight", "payment", "user", "review").get(pk=booking.pk)
 
         outcome, failure_reason = _evaluate_simulated_payment(
             booking,
@@ -226,7 +232,7 @@ def process_simulated_payment(
             outcome_override=outcome_override,
         )
 
-        Payment.objects.create(
+        payment = Payment.objects.create(
             booking=booking,
             amount=booking.total_amount,
             payment_status=outcome,
@@ -237,12 +243,14 @@ def process_simulated_payment(
         if outcome == Payment.PaymentStatus.SUCCESS:
             booking.booking_status = Booking.BookingStatus.CONFIRMED
             booking.save(update_fields=["booking_status", "updated_at"])
+            queue_booking_confirmed_notification(booking)
         else:
             _restore_flight_seats_locked(booking)
             booking.booking_status = Booking.BookingStatus.FAILED
             booking.save(update_fields=["booking_status", "seats_restored", "updated_at"])
+            queue_payment_failed_notification(booking, payment)
 
-    return Booking.objects.select_related("flight", "payment", "user").get(pk=booking.pk)
+    return Booking.objects.select_related("flight", "payment", "user", "review").get(pk=booking.pk)
 
 
 def cancel_booking(*, booking_id, acting_user: User) -> Booking:
@@ -250,7 +258,7 @@ def cancel_booking(*, booking_id, acting_user: User) -> Booking:
     with transaction.atomic():
         booking = (
             Booking.objects.select_for_update()
-            .select_related("flight")
+            .select_related("flight", "user")
             .filter(pk=booking_id)
             .first()
         )
@@ -295,5 +303,6 @@ def cancel_booking(*, booking_id, acting_user: User) -> Booking:
         _restore_flight_seats_locked(booking)
         booking.booking_status = Booking.BookingStatus.CANCELLED
         booking.save(update_fields=["booking_status", "seats_restored", "updated_at"])
+        queue_booking_cancelled_notification(booking)
 
-    return Booking.objects.select_related("flight", "payment", "user").get(pk=booking.pk)
+    return Booking.objects.select_related("flight", "payment", "user", "review").get(pk=booking.pk)

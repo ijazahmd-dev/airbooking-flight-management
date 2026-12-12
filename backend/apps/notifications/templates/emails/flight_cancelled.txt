@@ -1,0 +1,25 @@
+{% extends "emails/base_email.txt" %}
+
+{% block content %}
+FLIGHT CANCELLATION ALERT — {{ airline }} {{ flight_number }}
+
+Hello {{ customer_name }},
+
+Flight {{ airline }} ({{ flight_number }}) for your confirmed booking {{ booking_reference }} is now reported as CANCELLED.
+
+Flight Details:
+- Booking Reference:   {{ booking_reference }}
+- Airline & Flight:    {{ airline }} ({{ flight_number }})
+- Route:               {{ origin_iata }} ({{ origin }}) -> {{ destination_iata }} ({{ destination }})
+- Scheduled Departure: {{ departure_display }}
+- Scheduled Arrival:   {{ arrival_display }}
+- Flight Status:       CANCELLED
+
+Recommended Action:
+Please check your booking details and contact {{ airline }} directly for rebooking or alternative travel options.
+Your AirBooking booking and simulated payment records remain unchanged.
+
+View Booking Details: {{ booking_url }}
+View Flight Status:   {{ flight_url }}
+{% endblock %}
+

@@ -1,0 +1,8 @@
+AIRBOOKING — AVIATION RESERVE
+========================================
+{% block content %}{% endblock %}
+
+----------------------------------------
+This automated notification was sent by AirBooking.
+{% block footer_note %}View your trips at: {{ frontend_base_url }}/my-trips{% endblock %}
+

@@ -6,6 +6,7 @@ import smtplib
 from celery.exceptions import Retry
 from django.conf import settings
 from django.core import mail
+from django.core.cache import cache
 from django.test import override_settings
 from django.urls import reverse
 from rest_framework import status
@@ -23,6 +24,7 @@ class AuthAndApprovalTests(APITestCase):
     """Comprehensive tests for Phase 2 authentication and user approval workflow."""
 
     def setUp(self) -> None:
+        cache.clear()
         self.register_url = reverse("auth-register")
         self.login_url = reverse("auth-login")
         self.refresh_url = reverse("auth-token-refresh")

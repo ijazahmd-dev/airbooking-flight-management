@@ -1,5 +1,6 @@
 import {
   AlertCircle,
+  AlertTriangle,
   ArrowLeft,
   ArrowRight,
   Calendar,
@@ -25,11 +26,13 @@ import {
 } from "@/utils/formatters";
 import { FlightStatusBadge } from "../components/FlightStatusBadge";
 import { FlightStatusPanel } from "../components/FlightStatusPanel";
-import { useFlightDetail } from "../hooks/useFlights";
+import { useFlightDetail, useFlightStatus } from "../hooks/useFlights";
+import { FlightReviewsSection } from "@/features/reviews/components/FlightReviewsSection";
 
 export function FlightDetailsPage() {
   const { id } = useParams<{ id: string }>();
   const { data: flight, isLoading, isError } = useFlightDetail(id, true);
+  const { data: statusData } = useFlightStatus(id);
 
   if (isLoading) {
     return <LoadingScreen message="Loading flight details..." />;
@@ -58,9 +61,21 @@ export function FlightDetailsPage() {
     );
   }
 
+  const effectiveStatus = statusData?.normalized_status ?? flight.flight_status;
+  const departureDelayMinutes = statusData?.departure_delay_minutes ?? null;
+  const updatedDepartureIso =
+    statusData?.estimated_departure ??
+    (departureDelayMinutes && departureDelayMinutes > 0
+      ? new Date(
+        new Date(flight.departure_time).getTime() +
+        departureDelayMinutes * 60_000,
+      ).toISOString()
+      : null);
+
   const isBookable =
     flight.available_seats > 0 &&
     !["CANCELLED", "DEPARTED", "LANDED"].includes(flight.flight_status) &&
+    !["CANCELLED", "DEPARTED", "LANDED"].includes(effectiveStatus) &&
     new Date(flight.departure_time).getTime() > Date.now();
 
   const availabilityPct =
@@ -84,6 +99,54 @@ export function FlightDetailsPage() {
           Flight Itinerary & Live Status
         </span>
       </div>
+
+      {effectiveStatus === "DELAYED" && (
+        <div
+          role="alert"
+          className="flex flex-wrap items-start justify-between gap-4 rounded-2xl border border-amber-300 bg-amber-50/90 px-5 py-4 text-sm text-amber-950 shadow-xs"
+        >
+          <div className="flex items-start gap-3">
+            <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-amber-600" />
+            <div>
+              <p className="font-semibold">
+                Flight Delayed
+                {departureDelayMinutes && departureDelayMinutes > 0
+                  ? ` (+${departureDelayMinutes} minutes)`
+                  : ""}
+              </p>
+              <p className="mt-0.5 text-xs text-amber-900">
+                Original departure: {formatDateTime(flight.departure_time)}
+                {updatedDepartureIso
+                  ? ` • Updated estimated departure: ${formatDateTime(updatedDepartureIso)}`
+                  : ""}
+                . Check telemetry below for ongoing gate or schedule updates.
+              </p>
+            </div>
+          </div>
+          <FlightStatusBadge status="DELAYED" />
+        </div>
+      )}
+
+      {effectiveStatus === "CANCELLED" && (
+        <div
+          role="alert"
+          className="flex flex-wrap items-start justify-between gap-4 rounded-2xl border border-rose-300 bg-rose-50/90 px-5 py-4 text-sm text-rose-950 shadow-xs"
+        >
+          <div className="flex items-start gap-3">
+            <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-rose-600" />
+            <div>
+              <p className="font-semibold">Flight Cancelled</p>
+              <p className="mt-0.5 text-xs text-rose-900">
+                Flight {flight.airline} {flight.flight_number} ({flight.origin_iata}{" "}
+                &rarr; {flight.destination_iata}) has been cancelled. If you hold
+                a confirmed booking, please check your booking details and contact{" "}
+                {flight.airline} directly for assistance.
+              </p>
+            </div>
+          </div>
+          <FlightStatusBadge status="CANCELLED" />
+        </div>
+      )}
 
       {/* Main Architectural Flight Overview Card */}
       <section className="overflow-hidden rounded-3xl border border-[#A9C2D1] bg-white shadow-md shadow-[#4A6B7E]/12">
@@ -112,6 +175,7 @@ export function FlightDetailsPage() {
                   {flight.flight_number}
                 </span>
                 <FlightStatusBadge status={flight.flight_status} />
+                <FlightStatusBadge status={effectiveStatus} />
                 {flight.flight_iata && (
                   <span className="rounded-full border border-white/30 bg-white/10 px-3 py-0.5 font-mono text-[11px] text-[#E4EFF5]">
                     IATA {flight.flight_iata}
@@ -308,6 +372,11 @@ export function FlightDetailsPage() {
               </div>
             </div>
           </section>
+
+          <FlightReviewsSection
+            flightId={flight.id}
+            flightNumber={flight.flight_number}
+          />
         </div>
 
         {/* Right Sticky Booking Action Sidebar */}

@@ -77,6 +77,11 @@ const BookingDetailsPage = lazy(() =>
     default: m.BookingDetailsPage,
   })),
 );
+const AdminReviewsPage = lazy(() =>
+  import("@/features/reviews/pages/AdminReviewsPage").then((m) => ({
+    default: m.AdminReviewsPage,
+  })),
+);
 const AdminDashboardPage = lazy(() =>
   import("@/features/admin/pages/AdminDashboardPage").then((m) => ({
     default: m.AdminDashboardPage,
@@ -95,6 +100,11 @@ const AdminFlightsPage = lazy(() =>
 const AdminBookingsPage = lazy(() =>
   import("@/features/admin/pages/AdminBookingsPage").then((m) => ({
     default: m.AdminBookingsPage,
+  })),
+);
+const AdminNotificationsPage = lazy(() =>
+  import("@/features/notifications/pages/AdminNotificationsPage").then((m) => ({
+    default: m.AdminNotificationsPage,
   })),
 );
 
@@ -162,6 +172,11 @@ export function AppRouter() {
             <Route path="/admin/flights" element={<AdminFlightsPage />} />
             <Route path="/admin/bookings" element={<AdminBookingsPage />} />
             <Route path="/admin/bookings/:id" element={<BookingDetailsPage />} />
+            <Route path="/admin/reviews" element={<AdminReviewsPage />} />
+            <Route
+              path="/admin/notifications"
+              element={<AdminNotificationsPage />}
+            />
           </Route>
 
           <Route path="*" element={<Navigate to="/" replace />} />

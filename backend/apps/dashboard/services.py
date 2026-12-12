@@ -145,7 +145,7 @@ def get_admin_dashboard_stats(*, days: int = 14) -> dict:
     ]
 
     recent_bookings = list(
-        Booking.objects.select_related("flight", "payment", "user")
+        Booking.objects.select_related("flight", "payment", "user", "review")
         .order_by("-created_at")[:5]
     )
     recent_registrations = list(User.objects.order_by("-date_joined")[:5])

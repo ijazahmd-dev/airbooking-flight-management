@@ -1,0 +1,23 @@
+{% extends "emails/base_email.txt" %}
+
+{% block content %}
+IMPORTANT FLIGHT UPDATE: {{ flight_number }} – DEPARTURE DELAYED
+
+Hello {{ customer_name }},
+
+We detected a delay/schedule update for your confirmed booking {{ booking_reference }}.
+
+Flight Update:
+- Booking Reference:            {{ booking_reference }}
+- Airline & Flight:             {{ airline }} ({{ flight_number }})
+- Route:                        {{ origin_iata }} ({{ origin }}) -> {{ destination_iata }} ({{ destination }})
+- Original Scheduled Departure: {{ previous_departure_display }}
+- Updated Departure:            {{ updated_departure_display }}
+{% if delay_minutes %}- Estimated Delay:              {{ delay_minutes }} minutes
+{% endif %}- Current Flight Status:        {{ flight_status }}
+
+Please continue checking AirBooking and airport departure boards for further schedule, gate, or terminal updates.
+
+View Booking Details: {{ booking_url }}
+View Live Flight Status: {{ flight_url }}
+{% endblock %}

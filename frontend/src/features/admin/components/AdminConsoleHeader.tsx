@@ -13,6 +13,8 @@ const ADMIN_TABS = [
   { to: "/admin/users", label: "Users", end: true },
   { to: "/admin/flights", label: "Flights", end: true },
   { to: "/admin/bookings", label: "Bookings", end: true },
+  { to: "/admin/reviews", label: "Reviews", end: true },
+  { to: "/admin/notifications", label: "Notifications", end: true },
 ];
 
 export function AdminConsoleHeader({

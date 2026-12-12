@@ -1,0 +1,22 @@
+{% extends "emails/base_email.txt" %}
+
+{% block content %}
+PAYMENT UNSUCCESSFUL — {{ booking_reference }}
+
+Hello {{ customer_name }},
+
+The simulated payment attempt for reservation {{ booking_reference }} could not be completed.
+Any held seats have been released back to flight availability.
+
+Summary:
+- Booking Reference: {{ booking_reference }}
+- Flight:            {{ airline }} ({{ flight_number }}) - {{ origin_iata }} to {{ destination_iata }}
+- Departure:         {{ departure_display }}
+- Attempted Amount:  ${{ attempted_amount }}
+- Reason:            {{ failure_explanation }}
+
+No real charge was processed because AirBooking operates with simulated payments.
+
+View Booking Details: {{ booking_url }}
+{% endblock %}
+

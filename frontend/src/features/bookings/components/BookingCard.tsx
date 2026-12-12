@@ -1,15 +1,22 @@
 import {
+  AlertCircle,
+  AlertTriangle,
   ArrowRight,
   Clock,
   CreditCard,
+  MessageSquarePlus,
+  Pencil,
   Plane,
+  Star,
   Users,
   XCircle,
 } from "lucide-react";
+import { useState } from "react";
 import { Link } from "react-router-dom";
 
 import { Button } from "@/components/ui/Button";
 import { FlightStatusBadge } from "@/features/flights/components/FlightStatusBadge";
+import { ReviewSubmissionModal } from "@/features/reviews/components/ReviewSubmissionModal";
 import {
   formatCurrency,
   formatDateShort,
@@ -29,6 +36,19 @@ interface BookingCardProps {
 }
 
 export function BookingCard({ booking, onRequestCancel }: BookingCardProps) {
+  const [reviewModalOpen, setReviewModalOpen] = useState(false);
+  const reviewEligibility = booking.review_eligibility ?? "NOT_ELIGIBLE";
+  const existingReview = booking.review ?? null;
+  const delayMinutes = booking.flight.departure_delay_minutes ?? null;
+  const updatedDepartureIso =
+    booking.flight.estimated_departure_time ??
+    (delayMinutes && delayMinutes > 0
+      ? new Date(
+          new Date(booking.flight.departure_time).getTime() +
+            delayMinutes * 60_000,
+        ).toISOString()
+      : null);
+
   return (
     <article className="overflow-hidden rounded-2xl border border-[#D5E0E6] bg-white shadow-xs transition hover:border-[#B7CCD8] hover:shadow-sm">
       {/* Architectural Top Meta Bar */}
@@ -45,6 +65,23 @@ export function BookingCard({ booking, onRequestCancel }: BookingCardProps) {
               Unpaid
             </span>
           )}
+          {reviewEligibility === "ELIGIBLE" && (
+            <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-700">
+              Review Available
+            </span>
+          )}
+          {reviewEligibility === "SUBMITTED" && (
+            <span className="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-xs font-medium text-amber-800">
+              <Star className="h-3 w-3 fill-amber-400 text-amber-500" />
+              Reviewed {existingReview ? `(${existingReview.rating}/5)` : ""}
+            </span>
+          )}
+          {booking.booking_status === "CONFIRMED" &&
+            reviewEligibility === "NOT_ELIGIBLE" && (
+              <span className="inline-flex items-center rounded-full border border-[#E6EDF1] bg-white px-2.5 py-0.5 text-xs text-[#6E808C]">
+                Not Yet Available
+              </span>
+            )}
         </div>
 
         <div className="flex flex-wrap items-center gap-2 text-xs">
@@ -56,7 +93,50 @@ export function BookingCard({ booking, onRequestCancel }: BookingCardProps) {
         </div>
       </div>
 
-      {/* Main Itinerary + Fare Row */}
+          {/* Main Itinerary + Fare Row */}
+      {booking.flight.flight_status === "DELAYED" && (
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-amber-200 bg-amber-50/85 px-5 py-2.5 text-xs text-amber-950 sm:px-6">
+          <div className="flex items-center gap-2">
+            <AlertTriangle className="h-4 w-4 shrink-0 text-amber-600" />
+            <span>
+              <strong className="font-semibold">Flight Delayed</strong>
+              {delayMinutes && delayMinutes > 0
+                ? ` (+${delayMinutes} min)`
+                : ""}
+              {updatedDepartureIso
+                ? ` • Updated departure: ${formatDateTime(updatedDepartureIso)}`
+                : ""}
+            </span>
+          </div>
+          <Link
+            to={`/flights/${booking.flight.id}`}
+            className="font-semibold text-amber-900 underline hover:text-amber-950"
+          >
+            Live Flight Details
+          </Link>
+        </div>
+      )}
+
+      {booking.flight.flight_status === "CANCELLED" && (
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-rose-200 bg-rose-50/85 px-5 py-2.5 text-xs text-rose-950 sm:px-6">
+          <div className="flex items-center gap-2">
+            <AlertCircle className="h-4 w-4 shrink-0 text-rose-600" />
+            <span>
+              <strong className="font-semibold">Flight Cancelled Alert:</strong>{" "}
+              {booking.flight.airline} {booking.flight.flight_number} is
+              cancelled. Please contact {booking.flight.airline} directly for
+              assistance.
+            </span>
+          </div>
+          <Link
+            to={`/flights/${booking.flight.id}`}
+            className="font-semibold text-rose-900 underline hover:text-rose-950"
+          >
+            Flight Status
+          </Link>
+        </div>
+      )}
+
       <div className="flex flex-col gap-5 p-5 sm:p-6 lg:flex-row lg:items-center lg:justify-between">
         <div className="space-y-4 lg:flex-1">
           <div className="flex flex-wrap items-center gap-2.5">
@@ -159,6 +239,32 @@ export function BookingCard({ booking, onRequestCancel }: BookingCardProps) {
               </Link>
             )}
 
+            {reviewEligibility === "ELIGIBLE" && (
+              <Button
+                type="button"
+                size="sm"
+                variant="primary"
+                className="rounded-full px-3.5"
+                onClick={() => setReviewModalOpen(true)}
+              >
+                <MessageSquarePlus className="h-3.5 w-3.5" />
+                Write Review
+              </Button>
+            )}
+
+            {reviewEligibility === "SUBMITTED" && existingReview && (
+              <Button
+                type="button"
+                size="sm"
+                variant="secondary"
+                className="rounded-full px-3.5"
+                onClick={() => setReviewModalOpen(true)}
+              >
+                <Pencil className="h-3.5 w-3.5" />
+                Edit Review
+              </Button>
+            )}
+
             {booking.can_cancel && (
               <Button
                 size="sm"
@@ -173,6 +279,11 @@ export function BookingCard({ booking, onRequestCancel }: BookingCardProps) {
           </div>
         </div>
       </div>
+      <ReviewSubmissionModal
+        booking={reviewModalOpen ? booking : null}
+        isOpen={reviewModalOpen}
+        onClose={() => setReviewModalOpen(false)}
+      />
     </article>
   );
 }

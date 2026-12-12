@@ -6,6 +6,7 @@ import django_filters
 from django.db.models import Q, QuerySet
 from django.utils import timezone
 
+from apps.flights.models import Flight
 from .models import Booking, Payment
 
 
@@ -26,6 +27,7 @@ class BookingFilter(django_filters.FilterSet):
     )
     departure_from = django_filters.DateFilter(method="filter_departure_from")
     departure_to = django_filters.DateFilter(method="filter_departure_to")
+    review_eligible = django_filters.BooleanFilter(method="filter_review_eligible")
 
     class Meta:
         model = Booking
@@ -35,6 +37,7 @@ class BookingFilter(django_filters.FilterSet):
             "trip_type",
             "departure_from",
             "departure_to",
+            "review_eligible",
         ]
 
     def filter_payment_status(
@@ -77,4 +80,22 @@ class BookingFilter(django_filters.FilterSet):
         tz = timezone.get_current_timezone()
         end_dt = timezone.make_aware(datetime.combine(value, time.min), tz) + timedelta(days=1)
         return queryset.filter(flight__departure_time__lt=end_dt)
+
+    def filter_review_eligible(
+        self, queryset: QuerySet[Booking], name: str, value: bool | None
+    ) -> QuerySet[Booking]:
+        if value is not True:
+            return queryset
+        now = timezone.now()
+        return (
+            queryset.filter(
+                booking_status=Booking.BookingStatus.CONFIRMED,
+                review__isnull=True,
+            )
+            .exclude(flight__flight_status=Flight.FlightStatus.CANCELLED)
+            .filter(
+                Q(flight__flight_status=Flight.FlightStatus.LANDED)
+                | Q(flight__arrival_time__lte=now)
+            )
+        )
 
