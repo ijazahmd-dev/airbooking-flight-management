@@ -159,6 +159,7 @@ REST_FRAMEWORK = {
         "auth_register": "15/hour",
         "auth_refresh": "60/hour",
         "flight_status": "60/minute",
+        "flight_suggestions": "300/minute",
         "booking_create": "15/hour",
         "booking_pay": "15/hour",
         "review_create": "15/hour",

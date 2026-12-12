@@ -8,8 +8,10 @@ from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from apps.accounts.authentication import OptionalJWTAuthentication
 from apps.accounts.permissions import IsAdminUserRole
 from apps.accounts.serializers import ErrorDetailSerializer
+from apps.accounts.throttling import NonAdminScopedRateThrottle
 from .catalog import search_airline_suggestions, search_airport_suggestions
 from .filters import FlightFilter
 from .models import Flight
@@ -50,7 +52,7 @@ class PublicFlightSearchView(generics.ListAPIView):
     """Public paginated flight search excluding cancelled flights."""
 
     permission_classes = [AllowAny]
-    authentication_classes = []
+    authentication_classes = [OptionalJWTAuthentication]
     serializer_class = PublicFlightSerializer
     pagination_class = FlightPagination
     filter_backends = [DjangoFilterBackend, OrderingFilter]
@@ -90,7 +92,7 @@ class PublicFlightDetailView(generics.RetrieveAPIView):
     """Public detail endpoint for a single flight."""
 
     permission_classes = [AllowAny]
-    authentication_classes = []
+    authentication_classes = [OptionalJWTAuthentication]
     serializer_class = PublicFlightSerializer
     queryset = Flight.objects.all()
     lookup_field = "id"
@@ -100,7 +102,7 @@ class PublicFlightStatusView(APIView):
     """Public normalized flight status endpoint with Redis caching and AirLabs/demo fallback."""
 
     permission_classes = [AllowAny]
-    authentication_classes = []
+    authentication_classes = [OptionalJWTAuthentication]
     throttle_scope = "flight_status"
 
     @extend_schema(
@@ -127,8 +129,9 @@ class PublicFlightSuggestionView(APIView):
     """Public autocomplete endpoint for worldwide airports and commercial airlines."""
 
     permission_classes = [AllowAny]
-    authentication_classes = []
-    throttle_scope = "flight_status"
+    authentication_classes = [OptionalJWTAuthentication]
+    throttle_classes = [NonAdminScopedRateThrottle]
+    throttle_scope = "flight_suggestions"
 
     @extend_schema(
         tags=["Flights"],

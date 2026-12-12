@@ -57,11 +57,11 @@ export function FlightSuggestionInput({
     return () => document.removeEventListener("mousedown", handleOutsideClick);
   }, []);
 
-  const { data: suggestions = [], isFetching } = useFlightSuggestions(
-    type,
-    debouncedQuery,
-    isOpen,
-  );
+  const {
+    data: suggestions = [],
+    isFetching,
+    isError,
+  } = useFlightSuggestions(type, debouncedQuery, isOpen);
 
   const handleSelect = (item: FlightSuggestionItem) => {
     const selectedValue = type === "airport" ? item.iata_code : item.name;
@@ -153,6 +153,10 @@ export function FlightSuggestionInput({
           {isFetching && suggestions.length === 0 ? (
             <div className="px-3 py-2.5 text-xs text-[#5E717D]">
               Finding matching {type === "airport" ? "airports" : "airlines"}...
+            </div>
+          ) : isError ? (
+            <div className="px-3 py-2.5 text-xs text-[#5E717D]">
+              Suggestions unavailable right now — you can still type and search directly.
             </div>
           ) : suggestions.length === 0 ? (
             <div className="px-3 py-2.5 text-xs text-[#5E717D]">

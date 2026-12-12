@@ -6,6 +6,11 @@ import django_filters
 from django.db.models import Q, QuerySet
 from django.utils import timezone
 
+from .catalog import (
+    extract_iata_token,
+    find_matching_airline_iatas,
+    find_matching_airport_iatas,
+)
 from .models import Flight
 
 
@@ -25,6 +30,8 @@ LOCATION_ALIASES: dict[str, tuple[str, ...]] = {
     "hyderabad": ("hyderabad", "hyd"),
     "trivandrum": ("trivandrum", "thiruvananthapuram", "trv"),
     "thiruvananthapuram": ("thiruvananthapuram", "trivandrum", "trv"),
+    "kozhikode": ("kozhikode", "calicut", "ccj"),
+    "calicut": ("calicut", "kozhikode", "ccj"),
     "dubai": ("dubai", "dxb"),
     "london": ("london", "lhr", "lgw"),
     "singapore": ("singapore", "sin"),
@@ -32,12 +39,15 @@ LOCATION_ALIASES: dict[str, tuple[str, ...]] = {
 
 
 def _build_location_query(iata_field: str, name_field: str, value: str) -> Q | None:
-    """Match an airport by IATA code, airport name, or common city-name alias."""
+    """Match an airport by IATA code, airport name, city alias, or formatted label."""
     cleaned = value.strip()
     if not cleaned:
         return None
-    terms = LOCATION_ALIASES.get(cleaned.lower(), (cleaned,))
+    terms = list(LOCATION_ALIASES.get(cleaned.lower(), (cleaned,)))
+    matched_iatas = find_matching_airport_iatas(cleaned)
     query = Q()
+    if matched_iatas:
+        query |= Q(**{f"{iata_field}__in": matched_iatas})
     for term in terms:
         query |= Q(**{f"{iata_field}__iexact": term}) | Q(**{f"{name_field}__icontains": term})
     return query
@@ -117,6 +127,18 @@ class FlightFilter(django_filters.FilterSet):
         cleaned = value.strip()
         if not cleaned:
             return queryset
-        return queryset.filter(
-            Q(airline_iata__iexact=cleaned) | Q(airline__icontains=cleaned)
+        query = (
+            Q(airline_iata__iexact=cleaned)
+            | Q(airline__icontains=cleaned)
+            | Q(flight_number__iexact=cleaned)
+            | Q(flight_iata__iexact=cleaned)
         )
+        matched_iatas = find_matching_airline_iatas(cleaned)
+        if matched_iatas:
+            query |= Q(airline_iata__in=matched_iatas)
+        extracted = extract_iata_token(cleaned)
+        if extracted:
+            query |= Q(airline_iata__iexact=extracted)
+        if any(ch.isdigit() for ch in cleaned):
+            query |= Q(flight_number__icontains=cleaned) | Q(flight_iata__icontains=cleaned)
+        return queryset.filter(query)

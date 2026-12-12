@@ -44,7 +44,6 @@ export function useFlightSuggestions(
     queryFn: () => fetchFlightSuggestions(type, query, 8),
     enabled,
     staleTime: 5 * 60_000,
-    placeholderData: keepPreviousData,
   });
 }
 
@@ -73,7 +72,7 @@ export function useFlightStatus(
     queryKey: FLIGHT_KEYS.status(id || ""),
     queryFn: () => fetchFlightStatus(id!, false),
     enabled: Boolean(id),
-    staleTime: 30_000,
+    staleTime: (q) => (q.state.data?.is_stale ? 0 : 30_000),
     refetchInterval: refetchIntervalMs,
     refetchIntervalInBackground: false,
   });
@@ -94,11 +93,15 @@ export function useFlightStatus(
       const fresh = await fetchFlightStatus(id, true);
       queryClient.setQueryData(FLIGHT_KEYS.status(id), fresh);
       void queryClient.invalidateQueries({ queryKey: FLIGHT_KEYS.detail(id) });
-      toast.success(
-        fresh.data_source === "LIVE"
-          ? "Live flight status updated."
-          : `Status refreshed (${fresh.data_source}).`,
-      );
+      if (fresh.is_stale) {
+        toast.warning("Live provider refresh failed; showing cached telemetry.");
+      } else {
+        toast.success(
+          fresh.data_source === "LIVE"
+            ? "Live flight status updated."
+            : `Status refreshed (${fresh.data_source}).`,
+        );
+      }
     } catch (err) {
       const parsed = parseApiError(err, "Unable to refresh flight status.");
       toast.error(parsed.message);

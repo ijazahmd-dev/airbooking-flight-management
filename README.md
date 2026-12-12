@@ -142,6 +142,8 @@ Frontend URL: `http://localhost:5173` | API Health Check: `http://localhost:8000
 - **Swagger UI**: `http://localhost:8000/api/docs/`
 - **ReDoc**: `http://localhost:8000/api/redoc/`
 - **OpenAPI Schema**: `http://localhost:8000/api/schema/`
+- **Static OpenAPI Specification**: [docs/openapi.yaml](docs/openapi.yaml)
+- **Additional Features Summary**: [docs/ADDITIONAL_FEATURES.md](docs/ADDITIONAL_FEATURES.md)
 
 | Method | Endpoint | Access | Purpose |
 | :--- | :--- | :--- | :--- |
@@ -215,4 +217,4 @@ npm run build
 - **AirLabs API Key**: Live flight tracking and schedule imports require a valid backend `AIRLABS_API_KEY`; without one (or on API errors), AirBooking falls back to cached snapshots or `DEMO` local data.
 - **Email Delivery & SMTP**: Real emails require valid SMTP credentials (`backend/.env`) alongside running Celery worker and Beat processes. Standard SMTP does not guarantee two-phase commit, so worker crashes after SMTP relay acceptance can cause a duplicate retry (`at-least-once` delivery).
 - **Rate Limiting**: Redis-backed DRF throttling provides application-level abuse mitigation and does not replace network/edge DDoS protection.
-- **Evaluation Media**: `docs/screenshots/` currently holds capture instructions only (`docs/screenshots/README.md`); screenshots and demo videos are not bundled.
+- **Evaluation Media**: UI screenshots are stored in [docs/screenshots/](docs/screenshots/README.md); demo videos are not bundled in the repository.

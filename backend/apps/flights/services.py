@@ -17,7 +17,12 @@ from apps.notifications.services import (
     queue_flight_cancellation_notifications,
     queue_flight_delay_notifications,
 )
-from .catalog import AIRLINE_NAMES_MAP as AIRLINE_NAMES, AIRPORT_NAMES_MAP as AIRPORT_NAMES
+from .catalog import (
+    AIRLINE_NAMES_MAP as AIRLINE_NAMES,
+    AIRPORT_NAMES_MAP as AIRPORT_NAMES,
+    resolve_canonical_airline_name,
+    resolve_primary_airport_iata,
+)
 from .filters import LOCATION_ALIASES
 from .models import Flight
 from .providers import (
@@ -311,8 +316,14 @@ def _persist_synced_flight_status(
         if normalized.departure_delay_minutes is not None:
             locked.departure_delay_minutes = normalized.departure_delay_minutes
             update_fields.append("departure_delay_minutes")
+        elif normalized.data_source == "LIVE" and locked.departure_delay_minutes is not None:
+            locked.departure_delay_minutes = None
+            update_fields.append("departure_delay_minutes")
         if normalized.arrival_delay_minutes is not None:
             locked.arrival_delay_minutes = normalized.arrival_delay_minutes
+            update_fields.append("arrival_delay_minutes")
+        elif normalized.data_source == "LIVE" and locked.arrival_delay_minutes is not None:
+            locked.arrival_delay_minutes = None
             update_fields.append("arrival_delay_minutes")
         if normalized.aircraft_icao is not None:
             locked.aircraft_icao = normalized.aircraft_icao
@@ -437,17 +448,8 @@ def get_flight_status(
 
 
 def resolve_location_iata(raw_value: str) -> str:
-    """Resolve an IATA airport code or common city alias to a 3-letter IATA code."""
-    cleaned = (raw_value or "").strip()
-    if not cleaned:
-        return ""
-    if IATA_3_RE.match(cleaned):
-        return cleaned.upper()
-    terms = LOCATION_ALIASES.get(cleaned.lower(), ())
-    for term in reversed(terms):
-        if IATA_3_RE.match(term):
-            return term.upper()
-    return ""
+    """Resolve an IATA airport code, city name, or alias to a primary 3-letter IATA code."""
+    return resolve_primary_airport_iata(raw_value)
 
 
 def _estimate_default_price(duration_minutes: int, fallback_price: Decimal) -> Decimal:
@@ -582,7 +584,7 @@ def import_flights_from_airlabs(
 
         flight_number = item["flight_number"][:20]
         airline_code = item["airline_iata"][:8]
-        airline_name = item["airline_name"] or AIRLINE_NAMES.get(airline_code, f"{airline_code} Airlines")
+        airline_name = resolve_canonical_airline_name(airline_code, item["airline_name"])
         origin_name = AIRPORT_NAMES.get(dep_iata, f"{dep_iata} International Airport")
         dest_name = AIRPORT_NAMES.get(arr_iata, f"{arr_iata} International Airport")
         duration = arr_time - dep_time
@@ -627,6 +629,13 @@ def import_flights_from_airlabs(
 
                 update_fields = ["status_last_synced_at", "updated_at"]
                 existing.status_last_synced_at = now
+                if (
+                    airline_name
+                    and existing.airline != airline_name[:120]
+                    and existing.airline.lower() == f"{airline_code.lower()} airlines"
+                ):
+                    existing.airline = airline_name[:120]
+                    update_fields.append("airline")
                 if item["status_mapped"] and item["flight_status"] != existing.flight_status:
                     existing.flight_status = item["flight_status"]
                     update_fields.append("flight_status")

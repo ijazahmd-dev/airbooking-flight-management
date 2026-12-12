@@ -6,6 +6,8 @@ import logging
 from django.conf import settings
 from django.utils import timezone
 import requests
+from requests.adapters import HTTPAdapter
+from urllib3.util.retry import Retry
 
 from apps.flights.models import Flight
 from .base import (
@@ -71,7 +73,14 @@ class AirLabsFlightStatusProvider(BaseFlightStatusProvider):
     """Fetches and normalizes live flight status and schedules from AirLabs API v9."""
 
     def __init__(self, session: requests.Session | None = None) -> None:
-        self._session = session or requests.Session()
+        if session is not None:
+            self._session = session
+        else:
+            self._session = requests.Session()
+            retry = Retry(total=1, connect=1, read=0, backoff_factor=0.3)
+            adapter = HTTPAdapter(max_retries=retry)
+            self._session.mount("https://", adapter)
+            self._session.mount("http://", adapter)
 
     def is_enabled(self) -> bool:
         return bool(
@@ -88,7 +97,9 @@ class AirLabsFlightStatusProvider(BaseFlightStatusProvider):
             raise ProviderConfigurationError("AirLabs API key is not configured.")
 
         base_url = getattr(settings, "AIRLABS_BASE_URL", "https://airlabs.co/api/v9").rstrip("/")
-        read_timeout = float(getattr(settings, "AIRLABS_TIMEOUT_SECONDS", 8.0))
+        configured_timeout = float(getattr(settings, "AIRLABS_TIMEOUT_SECONDS", 8.0))
+        read_timeout = max(configured_timeout, 12.0)
+        connect_timeout = max(6.0, min(read_timeout, 10.0))
         url = f"{base_url}/{endpoint.lstrip('/')}"
         query = {**params, "api_key": api_key}
 
@@ -96,7 +107,7 @@ class AirLabsFlightStatusProvider(BaseFlightStatusProvider):
             response = self._session.get(
                 url,
                 params=query,
-                timeout=(3.0, read_timeout),
+                timeout=(connect_timeout, read_timeout),
             )
         except requests.Timeout as exc:
             logger.warning("AirLabs request timed out for %s.", label)

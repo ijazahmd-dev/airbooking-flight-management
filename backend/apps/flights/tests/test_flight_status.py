@@ -549,12 +549,15 @@ class FlightStatusIntegrationTests(APITestCase):
         self.assertIn("KEF", [item["iata_code"] for item in res_kef.data["results"]])
         mock_get.assert_called_once()
 
-        # Airline autocomplete enriches via AirLabs /airlines and returns matching names
+        # Airline autocomplete enriches via AirLabs /airlines and prioritizes curated/local carriers
         mock_get.reset_mock()
         mock_get.return_value = _mock_http_response(
             status_code=200,
             json_data={
                 "response": [
+                    {"name": "AIR Kerala", "iata_code": "KD"},
+                    {"name": "AIRZENA", "iata_code": "LV"},
+                    {"name": "Air Albania", "iata_code": "ZB"},
                     {"name": "Air India", "iata_code": "AI"},
                     {"name": "Air Iceland Connect", "iata_code": "NY"},
                     {"name": "Qatar Airways", "iata_code": "QR"},
@@ -565,7 +568,53 @@ class FlightStatusIntegrationTests(APITestCase):
         self.assertEqual(res_air.status_code, status.HTTP_200_OK)
         airline_names = [item["name"] for item in res_air.data["results"]]
         self.assertIn("Air India", airline_names)
-        self.assertIn("Air Iceland Connect", airline_names)
+        self.assertIn("Air India Express", airline_names)
+        self.assertEqual(airline_names[0], "Air India")
+
+        # City aliases ("bangalore", "bombay", "trivandrum") return curated hubs reliably
+        mock_get.return_value = _mock_http_response(status_code=200, json_data={"response": {}})
+        res_blr = self.client.get(suggest_url, {"type": "airport", "q": "bangalore"})
+        self.assertEqual(res_blr.status_code, status.HTTP_200_OK)
+        self.assertEqual(res_blr.data["results"][0]["iata_code"], "BLR")
+
+        res_trv = self.client.get(suggest_url, {"type": "airport", "q": "trivandrum"})
+        self.assertEqual(res_trv.status_code, status.HTTP_200_OK)
+        self.assertEqual(res_trv.data["results"][0]["iata_code"], "TRV")
+
+        # Airport queries with spaces (e.g. "new delhi") succeed without failing cache operations
+        res_nd = self.client.get(suggest_url, {"type": "airport", "q": "new delhi"})
+        self.assertEqual(res_nd.status_code, status.HTTP_200_OK)
+        self.assertEqual(res_nd.data["results"][0]["iata_code"], "DEL")
+
+        # Search filters match formatted airport labels, airline names for placeholder DB rows, and flight numbers
+        ac_flight = Flight.objects.create(
+            flight_number="AC888",
+            airline="AC Airlines",
+            airline_iata="AC",
+            flight_iata="AC888",
+            origin="Kempegowda International Airport (Bengaluru)",
+            origin_iata="BLR",
+            destination="Toronto Pearson International Airport (Toronto)",
+            destination_iata="YYZ",
+            departure_time=timezone.now() + timedelta(days=5),
+            arrival_time=timezone.now() + timedelta(days=5, hours=14),
+            ticket_price=Decimal("780.00"),
+            total_seats=200,
+            available_seats=200,
+            flight_status=Flight.FlightStatus.SCHEDULED,
+        )
+        search_url = reverse("flight-list")
+        res_alias_filter = self.client.get(
+            search_url,
+            {"origin": "Bangalore", "destination": "Toronto", "airline": "Air Canada"},
+        )
+        self.assertEqual(res_alias_filter.status_code, status.HTTP_200_OK)
+        self.assertEqual(res_alias_filter.data["count"], 1)
+        self.assertEqual(res_alias_filter.data["results"][0]["id"], str(ac_flight.id))
+
+        res_flight_num = self.client.get(search_url, {"airline": "AC888"})
+        self.assertEqual(res_flight_num.status_code, status.HTTP_200_OK)
+        self.assertEqual(res_flight_num.data["count"], 1)
 
     @override_settings(AIRLABS_ENABLED=True, AIRLABS_API_KEY="secret-test-key")
     @patch("apps.flights.providers.airlabs.requests.Session.get")

@@ -10,7 +10,7 @@ import {
   Search,
   SlidersHorizontal,
 } from "lucide-react";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { useSearchParams } from "react-router-dom";
 
 import { Button } from "@/components/ui/Button";
@@ -53,17 +53,36 @@ const QUICK_CORRIDORS = [
   { origin: "DEL", destination: "LHR" },
 ];
 
-export function FlightSearchPage() {
-  const [searchParams, setSearchParams] = useSearchParams();
-  const initialState: FlightSearchParams = {
+function readParamsFromSearchParams(searchParams: URLSearchParams): FlightSearchParams {
+  return {
     ...INITIAL_FORM_STATE,
     origin: searchParams.get("origin") || "",
     destination: searchParams.get("destination") || "",
     departure_date: searchParams.get("departure_date") || "",
+    airline: searchParams.get("airline") || "",
+    min_price: searchParams.get("min_price") || "",
+    max_price: searchParams.get("max_price") || "",
+    status: (searchParams.get("status") as FlightSearchParams["status"]) || "",
+    ordering:
+      (searchParams.get("ordering") as FlightOrdering) || "departure_time",
   };
-  const [draft, setDraft] = useState<FlightSearchParams>(initialState);
-  const [appliedParams, setAppliedParams] =
-    useState<FlightSearchParams>(initialState);
+}
+
+export function FlightSearchPage() {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [draft, setDraft] = useState<FlightSearchParams>(() =>
+    readParamsFromSearchParams(searchParams),
+  );
+  const [appliedParams, setAppliedParams] = useState<FlightSearchParams>(() =>
+    readParamsFromSearchParams(searchParams),
+  );
+
+  const searchParamsKey = searchParams.toString();
+  useEffect(() => {
+    const nextFromUrl = readParamsFromSearchParams(searchParams);
+    setDraft(nextFromUrl);
+    setAppliedParams(nextFromUrl);
+  }, [searchParamsKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const { data, isLoading, isFetching, isError, error } =
     useSearchFlights(appliedParams);
@@ -75,6 +94,14 @@ export function FlightSearchPage() {
       nextUrlParams.set("destination", next.destination.trim());
     if (next.departure_date)
       nextUrlParams.set("departure_date", next.departure_date);
+    if (next.airline?.trim()) nextUrlParams.set("airline", next.airline.trim());
+    if (next.min_price?.trim())
+      nextUrlParams.set("min_price", next.min_price.trim());
+    if (next.max_price?.trim())
+      nextUrlParams.set("max_price", next.max_price.trim());
+    if (next.status) nextUrlParams.set("status", next.status);
+    if (next.ordering && next.ordering !== "departure_time")
+      nextUrlParams.set("ordering", next.ordering);
     setSearchParams(nextUrlParams, { replace: true });
   };
 
@@ -239,7 +266,7 @@ export function FlightSearchPage() {
                 onChange={(airline) =>
                   setDraft((prev) => ({ ...prev, airline }))
                 }
-                placeholder="e.g. Air India, Qatar..."
+                placeholder="Airline or flight # (e.g. Air India, 6E6922)"
                 icon={<Plane className="h-3.5 w-3.5 text-[#5C7A8C]" />}
               />
             </div>

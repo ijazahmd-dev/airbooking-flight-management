@@ -1,0 +1,3575 @@
+openapi: 3.0.3
+info:
+  title: AirBooking API
+  version: 1.0.0
+  description: Flight booking platform API with user approval workflow, booking management,
+    and flight status tracking.
+paths:
+  /api/admin/bookings/:
+    get:
+      operationId: admin_bookings_list
+      description: Administrator read-only listing of all bookings with search and
+        filtering.
+      summary: List all platform bookings (Admin)
+      parameters:
+      - in: query
+        name: booking_status
+        schema:
+          enum:
+          - PENDING_PAYMENT
+          - CONFIRMED
+          - FAILED
+          - CANCELLED
+          type: string
+          minLength: 1
+        description: |-
+          * `PENDING_PAYMENT` - Pending Payment
+          * `CONFIRMED` - Confirmed
+          * `FAILED` - Failed
+          * `CANCELLED` - Cancelled
+      - in: query
+        name: departure_from
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: departure_to
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: mine
+        schema:
+          type: boolean
+      - in: query
+        name: ordering
+        schema:
+          enum:
+          - created_at
+          - -created_at
+          - flight__departure_time
+          - -flight__departure_time
+          - total_amount
+          - -total_amount
+          type: string
+          minLength: 1
+        description: |-
+          * `created_at` - created_at
+          * `-created_at` - -created_at
+          * `flight__departure_time` - flight__departure_time
+          * `-flight__departure_time` - -flight__departure_time
+          * `total_amount` - total_amount
+          * `-total_amount` - -total_amount
+      - in: query
+        name: page
+        schema:
+          type: integer
+          minimum: 1
+      - in: query
+        name: page_size
+        schema:
+          type: integer
+          maximum: 50
+          minimum: 1
+      - in: query
+        name: payment_status
+        schema:
+          enum:
+          - PENDING
+          - SUCCESS
+          - FAILED
+          type: string
+          minLength: 1
+        description: |-
+          * `PENDING` - Pending
+          * `SUCCESS` - Success
+          * `FAILED` - Failed
+      - in: query
+        name: review_eligible
+        schema:
+          type: boolean
+      - in: query
+        name: search
+        schema:
+          type: string
+          maxLength: 120
+      - in: query
+        name: trip_type
+        schema:
+          enum:
+          - upcoming
+          - past
+          type: string
+          minLength: 1
+        description: |-
+          * `upcoming` - upcoming
+          * `past` - past
+      tags:
+      - Admin Bookings
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedBookingList'
+          description: ''
+        '400':
+          description: Invalid filter parameters
+  /api/admin/dashboard/stats/:
+    get:
+      operationId: admin_dashboard_stats_retrieve
+      description: Return aggregated platform statistics, trends, and recent activity
+        for admins.
+      summary: Get admin dashboard statistics and analytics
+      parameters:
+      - in: query
+        name: days
+        schema:
+          type: integer
+          maximum: 90
+          minimum: 1
+          default: 14
+      tags:
+      - Admin Dashboard
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminDashboardStats'
+          description: ''
+        '400':
+          description: Invalid query parameters
+        '403':
+          description: Administrator privileges required
+  /api/admin/flights/:
+    get:
+      operationId: admin_flights_list
+      description: Admin endpoint to list/filter all flights or create a new flight.
+      summary: List all flights for administration
+      parameters:
+      - in: query
+        name: airline
+        schema:
+          type: string
+      - in: query
+        name: departure_date
+        schema:
+          type: string
+      - in: query
+        name: destination
+        schema:
+          type: string
+      - in: query
+        name: max_price
+        schema:
+          type: number
+      - in: query
+        name: min_price
+        schema:
+          type: number
+      - in: query
+        name: min_seats
+        schema:
+          type: integer
+      - name: ordering
+        required: false
+        in: query
+        description: Which field to use when ordering the results.
+        schema:
+          type: string
+      - in: query
+        name: origin
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - in: query
+        name: return_date
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: search
+        schema:
+          type: string
+      - in: query
+        name: status
+        schema:
+          type: string
+          enum:
+          - BOARDING
+          - CANCELLED
+          - DELAYED
+          - DEPARTED
+          - LANDED
+          - ON_TIME
+          - SCHEDULED
+      - in: query
+        name: tz_offset
+        schema:
+          type: number
+      tags:
+      - Admin Flights
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedAdminFlightList'
+          description: ''
+    post:
+      operationId: admin_flights_create
+      description: Admin endpoint to list/filter all flights or create a new flight.
+      summary: Create a new flight
+      tags:
+      - Admin Flights
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminFlightWriteRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/AdminFlightWriteRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/AdminFlightWriteRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminFlight'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDetail'
+          description: Validation error
+  /api/admin/flights/{id}/:
+    get:
+      operationId: admin_flights_retrieve
+      description: Admin endpoint to retrieve, update, or delete a flight.
+      summary: Get flight details (Admin)
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Admin Flights
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminFlight'
+          description: ''
+        '404':
+          description: Flight not found
+    patch:
+      operationId: admin_flights_partial_update
+      description: Admin endpoint to retrieve, update, or delete a flight.
+      summary: Update flight details (Admin)
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Admin Flights
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedAdminFlightWriteRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedAdminFlightWriteRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedAdminFlightWriteRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminFlight'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDetail'
+          description: Validation error
+        '404':
+          description: Flight not found
+    delete:
+      operationId: admin_flights_destroy
+      description: Admin endpoint to retrieve, update, or delete a flight.
+      summary: Delete a flight (Admin)
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Admin Flights
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: Flight deleted
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDetail'
+          description: Flight has existing bookings
+        '404':
+          description: Flight not found
+  /api/admin/flights/import-airlabs/:
+    post:
+      operationId: admin_flights_import_airlabs_create
+      description: Admin endpoint to import real flight schedules from AirLabs API
+        v9 (/schedules).
+      summary: Import live flight schedules from AirLabs
+      tags:
+      - Admin Flights
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminAirLabsImportRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/AdminAirLabsImportRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/AdminAirLabsImportRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminAirLabsImportResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDetail'
+          description: Validation error
+        '502':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDetail'
+          description: Provider error
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDetail'
+          description: AirLabs unavailable
+  /api/admin/notifications/:
+    get:
+      operationId: admin_notifications_list
+      description: Administrator paginated listing of outbox email notifications.
+      summary: List platform email notifications (Admin)
+      parameters:
+      - in: query
+        name: created_from
+        schema:
+          type: string
+      - in: query
+        name: created_to
+        schema:
+          type: string
+      - in: query
+        name: notification_type
+        schema:
+          type: string
+          enum:
+          - BOOKING_CANCELLED
+          - BOOKING_CONFIRMED
+          - FLIGHT_CANCELLED
+          - FLIGHT_DELAYED
+          - PAYMENT_FAILED
+      - name: ordering
+        required: false
+        in: query
+        description: Which field to use when ordering the results.
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - in: query
+        name: search
+        schema:
+          type: string
+      - in: query
+        name: status
+        schema:
+          type: string
+          enum:
+          - FAILED
+          - PENDING
+          - SENT
+      tags:
+      - Admin Notifications
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedAdminNotificationList'
+          description: ''
+  /api/admin/notifications/{id}/:
+    get:
+      operationId: admin_notifications_retrieve
+      description: Administrator inspection view for a single notification audit record.
+      summary: Get email notification details (Admin)
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Admin Notifications
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminNotification'
+          description: ''
+        '404':
+          description: Notification not found
+  /api/admin/notifications/{id}/retry/:
+    post:
+      operationId: admin_notifications_retry_create
+      description: Manually requeue an eligible FAILED notification for delivery.
+      summary: Retry a failed email notification (Admin)
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Admin Notifications
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminNotificationRetryResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDetail'
+          description: Notification is not in FAILED status
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDetail'
+          description: Notification not found
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDetail'
+          description: Notification currently processing
+  /api/admin/reviews/:
+    get:
+      operationId: admin_reviews_list
+      description: Admin paginated listing of all flight reviews for moderation.
+      summary: List all passenger reviews (Admin)
+      parameters:
+      - in: query
+        name: flight
+        schema:
+          type: string
+      - in: query
+        name: is_visible
+        schema:
+          type: boolean
+      - name: ordering
+        required: false
+        in: query
+        description: Which field to use when ordering the results.
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - in: query
+        name: rating
+        schema:
+          type: integer
+      - in: query
+        name: search
+        schema:
+          type: string
+      tags:
+      - Admin Reviews
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedAdminReviewList'
+          description: ''
+  /api/admin/reviews/{id}/:
+    get:
+      operationId: admin_reviews_retrieve
+      description: Admin retrieval of a single review record.
+      summary: Get review details (Admin)
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Admin Reviews
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminReview'
+          description: ''
+        '404':
+          description: Review not found
+  /api/admin/reviews/{id}/hide/:
+    post:
+      operationId: admin_reviews_hide_create
+      description: Hide a passenger review from public listings and rating summaries.
+      summary: Hide a flight review
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Admin Reviews
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminReviewModerationResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDetail'
+          description: Review not found
+  /api/admin/reviews/{id}/restore/:
+    post:
+      operationId: admin_reviews_restore_create
+      description: Restore a previously hidden passenger review.
+      summary: Restore a hidden flight review
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Admin Reviews
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminReviewModerationResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDetail'
+          description: Review not found
+  /api/admin/users/:
+    get:
+      operationId: admin_users_list
+      description: Paginated list of all users with optional status/role filtering.
+      summary: List all user accounts
+      parameters:
+      - in: query
+        name: approval_status
+        schema:
+          type: string
+          enum:
+          - APPROVED
+          - PENDING
+          - REJECTED
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - in: query
+        name: role
+        schema:
+          type: string
+          enum:
+          - ADMIN
+          - USER
+      - in: query
+        name: search
+        schema:
+          type: string
+      tags:
+      - Admin Users
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedAdminUserList'
+          description: ''
+  /api/admin/users/{user_id}/approve/:
+    post:
+      operationId: admin_users_approve_create
+      description: Approve a pending user account and enqueue an activation email.
+      summary: Approve a pending user
+      parameters:
+      - in: path
+        name: user_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Admin Users
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminUserActionResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDetail'
+          description: Invalid user state or target
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDetail'
+          description: User not found
+  /api/admin/users/{user_id}/reject/:
+    post:
+      operationId: admin_users_reject_create
+      description: Reject a pending user account.
+      summary: Reject a pending user
+      parameters:
+      - in: path
+        name: user_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Admin Users
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminUserActionResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDetail'
+          description: Invalid user state or target
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDetail'
+          description: User not found
+  /api/admin/users/pending/:
+    get:
+      operationId: admin_users_pending_list
+      description: Paginated list of users awaiting administrator approval.
+      summary: List pending user registrations
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: search
+        required: false
+        in: query
+        description: A search term.
+        schema:
+          type: string
+      tags:
+      - Admin Users
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedAdminUserList'
+          description: ''
+  /api/auth/csrf/:
+    get:
+      operationId: auth_csrf_retrieve
+      description: Issue and set the CSRF cookie for browser clients.
+      summary: Obtain CSRF cookie
+      tags:
+      - Authentication
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+          description: ''
+  /api/auth/login/:
+    post:
+      operationId: auth_login_create
+      description: Authenticate an approved user and set the HttpOnly refresh cookie.
+      summary: Log in with email and password
+      tags:
+      - Authentication
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+        required: true
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthTokenResponse'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDetail'
+          description: Invalid credentials
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDetail'
+          description: Account pending, rejected, inactive, or CSRF check failed
+  /api/auth/logout/:
+    post:
+      operationId: auth_logout_create
+      description: Blacklist current refresh token cookie and clear it.
+      summary: Log out and clear refresh token cookie
+      tags:
+      - Authentication
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDetail'
+          description: CSRF check failed
+  /api/auth/me/:
+    get:
+      operationId: auth_me_retrieve
+      description: Retrieve or update the authenticated approved user's profile.
+      summary: Get authenticated user profile
+      tags:
+      - Authentication
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserProfile'
+          description: ''
+        '401':
+          description: Authentication credentials were not provided
+    patch:
+      operationId: auth_me_partial_update
+      description: Retrieve or update the authenticated approved user's profile.
+      summary: Update authenticated user's name
+      tags:
+      - Authentication
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedProfileUpdateRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedProfileUpdateRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedProfileUpdateRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserProfile'
+          description: ''
+        '400':
+          description: Validation error
+  /api/auth/register/:
+    post:
+      operationId: auth_register_create
+      description: Public registration endpoint creating a PENDING user.
+      summary: Register a new user account
+      tags:
+      - Authentication
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/RegisterRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/RegisterRequest'
+        required: true
+      security:
+      - {}
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RegistrationResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDetail'
+          description: Validation error
+  /api/auth/token/refresh/:
+    post:
+      operationId: auth_token_refresh_create
+      description: Rotate HttpOnly refresh cookie and return a fresh short-lived access
+        token.
+      summary: Refresh access token from HttpOnly cookie
+      tags:
+      - Authentication
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccessTokenResponse'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDetail'
+          description: Missing or invalid refresh token
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDetail'
+          description: CSRF check failed or account not approved
+  /api/bookings/:
+    get:
+      operationId: bookings_list
+      description: Approved users retrieve their own bookings; administrators retrieve
+        all bookings unless mine=true.
+      summary: List bookings
+      parameters:
+      - in: query
+        name: booking_status
+        schema:
+          enum:
+          - PENDING_PAYMENT
+          - CONFIRMED
+          - FAILED
+          - CANCELLED
+          type: string
+          minLength: 1
+        description: |-
+          * `PENDING_PAYMENT` - Pending Payment
+          * `CONFIRMED` - Confirmed
+          * `FAILED` - Failed
+          * `CANCELLED` - Cancelled
+      - in: query
+        name: departure_from
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: departure_to
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: mine
+        schema:
+          type: boolean
+      - in: query
+        name: ordering
+        schema:
+          enum:
+          - created_at
+          - -created_at
+          - flight__departure_time
+          - -flight__departure_time
+          - total_amount
+          - -total_amount
+          type: string
+          minLength: 1
+        description: |-
+          * `created_at` - created_at
+          * `-created_at` - -created_at
+          * `flight__departure_time` - flight__departure_time
+          * `-flight__departure_time` - -flight__departure_time
+          * `total_amount` - total_amount
+          * `-total_amount` - -total_amount
+      - in: query
+        name: page
+        schema:
+          type: integer
+          minimum: 1
+      - in: query
+        name: page_size
+        schema:
+          type: integer
+          maximum: 50
+          minimum: 1
+      - in: query
+        name: payment_status
+        schema:
+          enum:
+          - PENDING
+          - SUCCESS
+          - FAILED
+          type: string
+          minLength: 1
+        description: |-
+          * `PENDING` - Pending
+          * `SUCCESS` - Success
+          * `FAILED` - Failed
+      - in: query
+        name: review_eligible
+        schema:
+          type: boolean
+      - in: query
+        name: search
+        schema:
+          type: string
+          maxLength: 120
+      - in: query
+        name: trip_type
+        schema:
+          enum:
+          - upcoming
+          - past
+          type: string
+          minLength: 1
+        description: |-
+          * `upcoming` - upcoming
+          * `past` - past
+      tags:
+      - Bookings
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedBookingList'
+          description: ''
+        '400':
+          description: Invalid filter parameters
+    post:
+      operationId: bookings_create
+      description: List bookings (with filtering/sorting/pagination) or reserve seats
+        on a flight.
+      summary: Create a booking (reserve seats)
+      tags:
+      - Bookings
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BookingCreateRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/BookingCreateRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/BookingCreateRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Booking'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDetail'
+          description: Validation or seat availability error
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDetail'
+          description: Flight not found
+  /api/bookings/{id}/:
+    get:
+      operationId: bookings_retrieve
+      description: Retrieve a single booking belonging to the caller (or any booking
+        for admin).
+      summary: Retrieve booking details
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Bookings
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Booking'
+          description: ''
+        '403':
+          description: Forbidden
+        '404':
+          description: Booking not found
+  /api/bookings/{id}/cancel/:
+    post:
+      operationId: bookings_cancel_create
+      description: Cancel an eligible booking and restore reserved seats atomically.
+      summary: Cancel a booking
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Bookings
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BookingActionResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDetail'
+          description: Booking cannot be cancelled
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDetail'
+          description: Forbidden
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDetail'
+          description: Booking not found
+  /api/bookings/{id}/pay/:
+    post:
+      operationId: bookings_pay_create
+      description: Process a simulated payment for a PENDING_PAYMENT booking.
+      summary: Process simulated payment for a booking
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Bookings
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BookingPayRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/BookingPayRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/BookingPayRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BookingActionResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDetail'
+          description: Invalid booking state or duplicate payment
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDetail'
+          description: Forbidden
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDetail'
+          description: Booking not found
+  /api/flights/:
+    get:
+      operationId: flights_list
+      description: Public paginated flight search excluding cancelled flights.
+      summary: Search public flights
+      parameters:
+      - in: query
+        name: airline
+        schema:
+          type: string
+          maxLength: 120
+      - in: query
+        name: departure_date
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: destination
+        schema:
+          type: string
+          maxLength: 120
+      - in: query
+        name: max_price
+        schema:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+      - in: query
+        name: min_price
+        schema:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+      - in: query
+        name: min_seats
+        schema:
+          type: integer
+          minimum: 1
+      - in: query
+        name: ordering
+        schema:
+          enum:
+          - departure_time
+          - -departure_time
+          - arrival_time
+          - -arrival_time
+          - ticket_price
+          - -ticket_price
+          - available_seats
+          - -available_seats
+          type: string
+          minLength: 1
+        description: |-
+          * `departure_time` - departure_time
+          * `-departure_time` - -departure_time
+          * `arrival_time` - arrival_time
+          * `-arrival_time` - -arrival_time
+          * `ticket_price` - ticket_price
+          * `-ticket_price` - -ticket_price
+          * `available_seats` - available_seats
+          * `-available_seats` - -available_seats
+      - in: query
+        name: origin
+        schema:
+          type: string
+          maxLength: 120
+      - in: query
+        name: page
+        schema:
+          type: integer
+          minimum: 1
+      - in: query
+        name: page_size
+        schema:
+          type: integer
+          maximum: 50
+          minimum: 1
+      - in: query
+        name: return_date
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: status
+        schema:
+          enum:
+          - SCHEDULED
+          - ON_TIME
+          - DELAYED
+          - BOARDING
+          - DEPARTED
+          - LANDED
+          - CANCELLED
+          type: string
+          minLength: 1
+        description: |-
+          * `SCHEDULED` - Scheduled
+          * `ON_TIME` - On Time
+          * `DELAYED` - Delayed
+          * `BOARDING` - Boarding
+          * `DEPARTED` - Departed
+          * `LANDED` - Landed
+          * `CANCELLED` - Cancelled
+      - in: query
+        name: tz_offset
+        schema:
+          type: integer
+          maximum: 840
+          minimum: -840
+      tags:
+      - Flights
+      security:
+      - {}
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedPublicFlightList'
+          description: ''
+        '400':
+          description: Invalid search parameters
+  /api/flights/{flight_id}/reviews/:
+    get:
+      operationId: flights_reviews_list
+      description: Public paginated listing of visible passenger reviews for a specific
+        flight.
+      summary: List visible public reviews for a flight
+      parameters:
+      - in: path
+        name: flight_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - name: ordering
+        required: false
+        in: query
+        description: Which field to use when ordering the results.
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - name: search
+        required: false
+        in: query
+        description: A search term.
+        schema:
+          type: string
+      tags:
+      - Reviews
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedPublicReviewList'
+          description: ''
+        '404':
+          description: Flight not found
+  /api/flights/{flight_id}/reviews/summary/:
+    get:
+      operationId: flights_reviews_summary_retrieve
+      description: Public aggregated rating summary and 1-5 distribution for a flight.
+      summary: Get rating summary for a flight
+      parameters:
+      - in: path
+        name: flight_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Reviews
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FlightReviewSummary'
+          description: ''
+        '404':
+          description: Flight not found
+  /api/flights/{id}/:
+    get:
+      operationId: flights_retrieve
+      description: Public detail endpoint for a single flight.
+      summary: Get public flight details
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Flights
+      security:
+      - {}
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicFlight'
+          description: ''
+        '404':
+          description: Flight not found
+  /api/flights/{id}/status/:
+    get:
+      operationId: flights_status_retrieve
+      description: Public normalized flight status endpoint with Redis caching and
+        AirLabs/demo fallback.
+      summary: Get real-time or fallback flight status
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: query
+        name: refresh
+        schema:
+          type: boolean
+          default: false
+      tags:
+      - Flights
+      security:
+      - {}
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FlightStatusResponse'
+          description: ''
+        '400':
+          description: Invalid query parameter
+        '404':
+          description: Flight not found
+  /api/flights/search/:
+    get:
+      operationId: flights_search_list
+      description: Public paginated flight search excluding cancelled flights.
+      summary: Search public flights
+      parameters:
+      - in: query
+        name: airline
+        schema:
+          type: string
+          maxLength: 120
+      - in: query
+        name: departure_date
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: destination
+        schema:
+          type: string
+          maxLength: 120
+      - in: query
+        name: max_price
+        schema:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+      - in: query
+        name: min_price
+        schema:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+      - in: query
+        name: min_seats
+        schema:
+          type: integer
+          minimum: 1
+      - in: query
+        name: ordering
+        schema:
+          enum:
+          - departure_time
+          - -departure_time
+          - arrival_time
+          - -arrival_time
+          - ticket_price
+          - -ticket_price
+          - available_seats
+          - -available_seats
+          type: string
+          minLength: 1
+        description: |-
+          * `departure_time` - departure_time
+          * `-departure_time` - -departure_time
+          * `arrival_time` - arrival_time
+          * `-arrival_time` - -arrival_time
+          * `ticket_price` - ticket_price
+          * `-ticket_price` - -ticket_price
+          * `available_seats` - available_seats
+          * `-available_seats` - -available_seats
+      - in: query
+        name: origin
+        schema:
+          type: string
+          maxLength: 120
+      - in: query
+        name: page
+        schema:
+          type: integer
+          minimum: 1
+      - in: query
+        name: page_size
+        schema:
+          type: integer
+          maximum: 50
+          minimum: 1
+      - in: query
+        name: return_date
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: status
+        schema:
+          enum:
+          - SCHEDULED
+          - ON_TIME
+          - DELAYED
+          - BOARDING
+          - DEPARTED
+          - LANDED
+          - CANCELLED
+          type: string
+          minLength: 1
+        description: |-
+          * `SCHEDULED` - Scheduled
+          * `ON_TIME` - On Time
+          * `DELAYED` - Delayed
+          * `BOARDING` - Boarding
+          * `DEPARTED` - Departed
+          * `LANDED` - Landed
+          * `CANCELLED` - Cancelled
+      - in: query
+        name: tz_offset
+        schema:
+          type: integer
+          maximum: 840
+          minimum: -840
+      tags:
+      - Flights
+      security:
+      - {}
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedPublicFlightList'
+          description: ''
+        '400':
+          description: Invalid search parameters
+  /api/flights/suggestions/:
+    get:
+      operationId: flights_suggestions_retrieve
+      description: Public autocomplete endpoint for worldwide airports and commercial
+        airlines.
+      summary: Suggest worldwide airports or airlines
+      parameters:
+      - in: query
+        name: limit
+        schema:
+          type: integer
+          maximum: 20
+          minimum: 1
+          default: 8
+      - in: query
+        name: q
+        schema:
+          type: string
+          default: ''
+          maxLength: 100
+      - in: query
+        name: type
+        schema:
+          enum:
+          - airport
+          - airline
+          type: string
+          default: airport
+          minLength: 1
+        description: |-
+          * `airport` - airport
+          * `airline` - airline
+      tags:
+      - Flights
+      security:
+      - {}
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FlightSuggestionResponse'
+          description: ''
+  /api/health/:
+    get:
+      operationId: health_retrieve
+      description: Verify PostgreSQL and Redis connectivity.
+      summary: Health check
+      tags:
+      - System
+      security:
+      - jwtAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthCheck'
+          description: ''
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthCheck'
+          description: ''
+  /api/reviews/:
+    post:
+      operationId: reviews_create
+      description: Submit a new review for an eligible completed booking.
+      summary: Submit a flight review
+      tags:
+      - Reviews
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReviewCreateRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ReviewCreateRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ReviewCreateRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MyReview'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDetail'
+          description: Eligibility or validation error
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDetail'
+          description: Forbidden
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDetail'
+          description: Booking not found
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDetail'
+          description: Review already exists
+  /api/reviews/{id}/:
+    patch:
+      operationId: reviews_partial_update
+      description: Update rating and/or comment for an existing review owned by the
+        caller.
+      summary: Update own flight review
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Reviews
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedReviewUpdateRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedReviewUpdateRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedReviewUpdateRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MyReview'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDetail'
+          description: Validation error
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDetail'
+          description: Forbidden
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDetail'
+          description: Review not found
+components:
+  schemas:
+    AccessTokenResponse:
+      type: object
+      properties:
+        access:
+          type: string
+      required:
+      - access
+    AdminAirLabsImportRequest:
+      type: object
+      description: Input validation for importing live schedules from AirLabs.
+      properties:
+        origin_iata:
+          type: string
+          default: ''
+          maxLength: 8
+        destination_iata:
+          type: string
+          default: ''
+          maxLength: 8
+        airline_iata:
+          type: string
+          default: ''
+          maxLength: 8
+        limit:
+          type: integer
+          maximum: 30
+          minimum: 1
+          default: 15
+        default_price:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          nullable: true
+        default_seats:
+          type: integer
+          maximum: 850
+          minimum: 1
+          default: 180
+        schedule_days_ahead:
+          type: integer
+          maximum: 60
+          minimum: 0
+          default: 0
+    AdminAirLabsImportResponse:
+      type: object
+      description: Summary returned after importing live AirLabs flight schedules.
+      properties:
+        detail:
+          type: string
+        fetched:
+          type: integer
+        created:
+          type: integer
+        updated:
+          type: integer
+        skipped:
+          type: integer
+      required:
+      - created
+      - detail
+      - fetched
+      - skipped
+      - updated
+    AdminDashboardStats:
+      type: object
+      properties:
+        trend_days:
+          type: integer
+        users:
+          $ref: '#/components/schemas/UserStats'
+        flights:
+          $ref: '#/components/schemas/FlightStats'
+        bookings:
+          $ref: '#/components/schemas/BookingStats'
+        booking_status_distribution:
+          type: array
+          items:
+            $ref: '#/components/schemas/StatusDistributionItem'
+        payment_status_distribution:
+          type: array
+          items:
+            $ref: '#/components/schemas/StatusDistributionItem'
+        flight_status_distribution:
+          type: array
+          items:
+            $ref: '#/components/schemas/StatusDistributionItem'
+        booking_trends:
+          type: array
+          items:
+            $ref: '#/components/schemas/BookingTrendPoint'
+        top_routes:
+          type: array
+          items:
+            $ref: '#/components/schemas/TopRouteItem'
+        recent_bookings:
+          type: array
+          items:
+            $ref: '#/components/schemas/Booking'
+        recent_registrations:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminUser'
+        pending_approvals:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminUser'
+        provider_health:
+          $ref: '#/components/schemas/ProviderHealth'
+      required:
+      - booking_status_distribution
+      - booking_trends
+      - bookings
+      - flight_status_distribution
+      - flights
+      - payment_status_distribution
+      - pending_approvals
+      - provider_health
+      - recent_bookings
+      - recent_registrations
+      - top_routes
+      - trend_days
+      - users
+    AdminFlight:
+      type: object
+      description: Full flight representation for administrator management.
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        flight_number:
+          type: string
+          readOnly: true
+        airline:
+          type: string
+          readOnly: true
+        airline_iata:
+          type: string
+          readOnly: true
+        flight_iata:
+          type: string
+          readOnly: true
+        origin:
+          type: string
+          readOnly: true
+        origin_iata:
+          type: string
+          readOnly: true
+        destination:
+          type: string
+          readOnly: true
+        destination_iata:
+          type: string
+          readOnly: true
+        departure_time:
+          type: string
+          format: date-time
+          readOnly: true
+        arrival_time:
+          type: string
+          format: date-time
+          readOnly: true
+        duration_minutes:
+          type: integer
+          readOnly: true
+        ticket_price:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          readOnly: true
+        total_seats:
+          type: integer
+          readOnly: true
+        available_seats:
+          type: integer
+          readOnly: true
+        flight_status:
+          allOf:
+          - $ref: '#/components/schemas/FlightStatusEnum'
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - airline
+      - airline_iata
+      - arrival_time
+      - available_seats
+      - created_at
+      - departure_time
+      - destination
+      - destination_iata
+      - duration_minutes
+      - flight_iata
+      - flight_number
+      - flight_status
+      - id
+      - origin
+      - origin_iata
+      - ticket_price
+      - total_seats
+      - updated_at
+    AdminFlightWriteRequest:
+      type: object
+      description: Validation serializer for creating and updating flights.
+      properties:
+        flight_number:
+          type: string
+          minLength: 1
+          maxLength: 20
+        airline:
+          type: string
+          minLength: 1
+          maxLength: 120
+        airline_iata:
+          type: string
+          maxLength: 8
+        flight_iata:
+          type: string
+          maxLength: 20
+        origin:
+          type: string
+          minLength: 1
+          maxLength: 120
+        origin_iata:
+          type: string
+          minLength: 1
+          maxLength: 8
+        destination:
+          type: string
+          minLength: 1
+          maxLength: 120
+        destination_iata:
+          type: string
+          minLength: 1
+          maxLength: 8
+        departure_time:
+          type: string
+          format: date-time
+        arrival_time:
+          type: string
+          format: date-time
+        ticket_price:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+        total_seats:
+          type: integer
+          maximum: 2147483647
+          minimum: 1
+        available_seats:
+          type: integer
+          minimum: 0
+        flight_status:
+          $ref: '#/components/schemas/FlightStatusEnum'
+      required:
+      - airline
+      - arrival_time
+      - departure_time
+      - destination
+      - destination_iata
+      - flight_number
+      - origin
+      - origin_iata
+      - ticket_price
+      - total_seats
+    AdminNotification:
+      type: object
+      description: Full administrator audit representation without sensitive credentials.
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        user:
+          type: string
+          format: uuid
+          readOnly: true
+        user_full_name:
+          type: string
+          readOnly: true
+        booking:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        booking_reference:
+          type: string
+          readOnly: true
+          nullable: true
+        flight:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        flight_number:
+          type: string
+          readOnly: true
+          nullable: true
+        notification_type:
+          allOf:
+          - $ref: '#/components/schemas/NotificationTypeEnum'
+          readOnly: true
+        idempotency_key:
+          type: string
+          readOnly: true
+        recipient_email:
+          type: string
+          format: email
+          readOnly: true
+        subject:
+          type: string
+          readOnly: true
+        context_snapshot:
+          type: object
+          additionalProperties: {}
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/StatusEnum'
+          readOnly: true
+        attempt_count:
+          type: integer
+          readOnly: true
+        last_error:
+          type: string
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        sent_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - attempt_count
+      - booking
+      - booking_reference
+      - context_snapshot
+      - created_at
+      - flight
+      - flight_number
+      - id
+      - idempotency_key
+      - last_error
+      - notification_type
+      - recipient_email
+      - sent_at
+      - status
+      - subject
+      - updated_at
+      - user
+      - user_full_name
+    AdminNotificationRetryResponse:
+      type: object
+      description: Response payload for manual admin retry of a failed notification.
+      properties:
+        detail:
+          type: string
+        notification:
+          $ref: '#/components/schemas/AdminNotification'
+      required:
+      - detail
+      - notification
+    AdminReview:
+      type: object
+      description: Full administrative review inspection representation.
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        booking:
+          type: string
+          format: uuid
+          readOnly: true
+        booking_reference:
+          type: string
+          readOnly: true
+        user:
+          type: string
+          format: uuid
+          readOnly: true
+        user_full_name:
+          type: string
+          readOnly: true
+        user_email:
+          type: string
+          format: email
+          readOnly: true
+        flight:
+          allOf:
+          - $ref: '#/components/schemas/AdminReviewFlight'
+          readOnly: true
+        rating:
+          type: integer
+          readOnly: true
+        comment:
+          type: string
+          readOnly: true
+        is_visible:
+          type: boolean
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - booking
+      - booking_reference
+      - comment
+      - created_at
+      - flight
+      - id
+      - is_visible
+      - rating
+      - updated_at
+      - user
+      - user_email
+      - user_full_name
+    AdminReviewFlight:
+      type: object
+      description: Compact flight summary inside admin moderation payloads.
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        flight_number:
+          type: string
+          readOnly: true
+        airline:
+          type: string
+          readOnly: true
+        origin_iata:
+          type: string
+          readOnly: true
+        destination_iata:
+          type: string
+          readOnly: true
+        departure_time:
+          type: string
+          format: date-time
+          readOnly: true
+        arrival_time:
+          type: string
+          format: date-time
+          readOnly: true
+        flight_status:
+          allOf:
+          - $ref: '#/components/schemas/FlightStatusEnum'
+          readOnly: true
+      required:
+      - airline
+      - arrival_time
+      - departure_time
+      - destination_iata
+      - flight_number
+      - flight_status
+      - id
+      - origin_iata
+    AdminReviewModerationResponse:
+      type: object
+      description: Response payload for hiding or restoring a review.
+      properties:
+        detail:
+          type: string
+        review:
+          $ref: '#/components/schemas/AdminReview'
+      required:
+      - detail
+      - review
+    AdminUser:
+      type: object
+      description: Administrator view of user accounts.
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        email:
+          type: string
+          format: email
+          readOnly: true
+        first_name:
+          type: string
+          readOnly: true
+        last_name:
+          type: string
+          readOnly: true
+        role:
+          allOf:
+          - $ref: '#/components/schemas/RoleEnum'
+          readOnly: true
+        approval_status:
+          allOf:
+          - $ref: '#/components/schemas/ApprovalStatusEnum'
+          readOnly: true
+        is_active:
+          type: boolean
+          readOnly: true
+        date_joined:
+          type: string
+          format: date-time
+          readOnly: true
+        last_login:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+      required:
+      - approval_status
+      - date_joined
+      - email
+      - first_name
+      - id
+      - is_active
+      - last_login
+      - last_name
+      - role
+    AdminUserActionResponse:
+      type: object
+      properties:
+        detail:
+          type: string
+        user:
+          $ref: '#/components/schemas/AdminUser'
+      required:
+      - detail
+      - user
+    ApprovalStatusEnum:
+      enum:
+      - PENDING
+      - APPROVED
+      - REJECTED
+      type: string
+      description: |-
+        * `PENDING` - Pending
+        * `APPROVED` - Approved
+        * `REJECTED` - Rejected
+    AuthTokenResponse:
+      type: object
+      properties:
+        access:
+          type: string
+        user:
+          $ref: '#/components/schemas/UserProfile'
+      required:
+      - access
+      - user
+    Booking:
+      type: object
+      description: Full booking payload with flight, payment, and review summaries.
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        booking_reference:
+          type: string
+          readOnly: true
+        user:
+          type: string
+          format: uuid
+          readOnly: true
+        user_email:
+          type: string
+          format: email
+          readOnly: true
+        user_full_name:
+          type: string
+          readOnly: true
+        flight:
+          allOf:
+          - $ref: '#/components/schemas/BookingFlightSummary'
+          readOnly: true
+        seats:
+          type: integer
+          readOnly: true
+        unit_price:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          readOnly: true
+        total_amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          readOnly: true
+        booking_status:
+          allOf:
+          - $ref: '#/components/schemas/BookingStatusEnum'
+          readOnly: true
+        can_cancel:
+          type: boolean
+          readOnly: true
+        review_eligibility:
+          type: string
+          readOnly: true
+        review:
+          type: object
+          additionalProperties: {}
+          nullable: true
+          readOnly: true
+        payment:
+          allOf:
+          - $ref: '#/components/schemas/PaymentSummary'
+          readOnly: true
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - booking_reference
+      - booking_status
+      - can_cancel
+      - created_at
+      - flight
+      - id
+      - payment
+      - review
+      - review_eligibility
+      - seats
+      - total_amount
+      - unit_price
+      - updated_at
+      - user
+      - user_email
+      - user_full_name
+    BookingActionResponse:
+      type: object
+      properties:
+        detail:
+          type: string
+        booking:
+          $ref: '#/components/schemas/Booking'
+      required:
+      - booking
+      - detail
+    BookingCreateRequest:
+      type: object
+      description: Input validation for booking creation (price/status are server-controlled).
+      properties:
+        flight:
+          type: string
+          format: uuid
+        seats:
+          type: integer
+          minimum: 1
+      required:
+      - flight
+      - seats
+    BookingFlightSummary:
+      type: object
+      description: Flight snapshot displayed inside booking payloads.
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        flight_number:
+          type: string
+          readOnly: true
+        airline:
+          type: string
+          readOnly: true
+        airline_iata:
+          type: string
+          readOnly: true
+        flight_iata:
+          type: string
+          readOnly: true
+        origin:
+          type: string
+          readOnly: true
+        origin_iata:
+          type: string
+          readOnly: true
+        destination:
+          type: string
+          readOnly: true
+        destination_iata:
+          type: string
+          readOnly: true
+        departure_time:
+          type: string
+          format: date-time
+          readOnly: true
+        estimated_departure_time:
+          type: string
+          nullable: true
+          readOnly: true
+        arrival_time:
+          type: string
+          format: date-time
+          readOnly: true
+        duration_minutes:
+          type: integer
+          readOnly: true
+        flight_status:
+          allOf:
+          - $ref: '#/components/schemas/FlightStatusEnum'
+          readOnly: true
+        departure_delay_minutes:
+          type: integer
+          readOnly: true
+          nullable: true
+        arrival_delay_minutes:
+          type: integer
+          readOnly: true
+          nullable: true
+        departure_terminal:
+          type: string
+          readOnly: true
+        departure_gate:
+          type: string
+          readOnly: true
+      required:
+      - airline
+      - airline_iata
+      - arrival_delay_minutes
+      - arrival_time
+      - departure_delay_minutes
+      - departure_gate
+      - departure_terminal
+      - departure_time
+      - destination
+      - destination_iata
+      - duration_minutes
+      - estimated_departure_time
+      - flight_iata
+      - flight_number
+      - flight_status
+      - id
+      - origin
+      - origin_iata
+    BookingPayRequest:
+      type: object
+      description: Input validation for simulated payment (outcome is server-controlled).
+      properties:
+        payment_method:
+          allOf:
+          - $ref: '#/components/schemas/PaymentMethodEnum'
+          default: CARD
+    BookingStats:
+      type: object
+      properties:
+        total_bookings:
+          type: integer
+        confirmed_bookings:
+          type: integer
+        pending_payment_bookings:
+          type: integer
+        cancelled_bookings:
+          type: integer
+        failed_bookings:
+          type: integer
+        simulated_booking_revenue:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+      required:
+      - cancelled_bookings
+      - confirmed_bookings
+      - failed_bookings
+      - pending_payment_bookings
+      - simulated_booking_revenue
+      - total_bookings
+    BookingStatusEnum:
+      enum:
+      - PENDING_PAYMENT
+      - CONFIRMED
+      - FAILED
+      - CANCELLED
+      type: string
+      description: |-
+        * `PENDING_PAYMENT` - Pending Payment
+        * `CONFIRMED` - Confirmed
+        * `FAILED` - Failed
+        * `CANCELLED` - Cancelled
+    BookingTrendPoint:
+      type: object
+      properties:
+        date:
+          type: string
+          format: date
+        bookings:
+          type: integer
+        confirmed:
+          type: integer
+        simulated_revenue:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+      required:
+      - bookings
+      - confirmed
+      - date
+      - simulated_revenue
+    DataSourceEnum:
+      enum:
+      - LIVE
+      - CACHED
+      - DEMO
+      type: string
+      description: |-
+        * `LIVE` - LIVE
+        * `CACHED` - CACHED
+        * `DEMO` - DEMO
+    ErrorDetail:
+      type: object
+      properties:
+        detail:
+          type: string
+        code:
+          type: string
+      required:
+      - detail
+    FlightReviewSummary:
+      type: object
+      description: Aggregated rating statistics for a flight over visible reviews.
+      properties:
+        flight_id:
+          type: string
+          format: uuid
+        average_rating:
+          type: number
+          format: double
+          nullable: true
+        total_reviews:
+          type: integer
+          minimum: 0
+        rating_distribution:
+          type: object
+          additionalProperties:
+            type: integer
+            minimum: 0
+      required:
+      - average_rating
+      - flight_id
+      - rating_distribution
+      - total_reviews
+    FlightStats:
+      type: object
+      properties:
+        total_flights:
+          type: integer
+        upcoming_flights:
+          type: integer
+        cancelled_flights:
+          type: integer
+      required:
+      - cancelled_flights
+      - total_flights
+      - upcoming_flights
+    FlightStatusEnum:
+      enum:
+      - SCHEDULED
+      - ON_TIME
+      - DELAYED
+      - BOARDING
+      - DEPARTED
+      - LANDED
+      - CANCELLED
+      type: string
+      description: |-
+        * `SCHEDULED` - Scheduled
+        * `ON_TIME` - On Time
+        * `DELAYED` - Delayed
+        * `BOARDING` - Boarding
+        * `DEPARTED` - Departed
+        * `LANDED` - Landed
+        * `CANCELLED` - Cancelled
+    FlightStatusResponse:
+      type: object
+      description: Normalized flight status response combining schedule, telemetry,
+        and data source.
+      properties:
+        flight_id:
+          type: string
+          format: uuid
+        flight_number:
+          type: string
+        flight_iata:
+          type: string
+        airline:
+          type: string
+        airline_iata:
+          type: string
+        origin:
+          type: string
+        origin_iata:
+          type: string
+        destination:
+          type: string
+        destination_iata:
+          type: string
+        scheduled_departure:
+          type: string
+          format: date-time
+        estimated_departure:
+          type: string
+          format: date-time
+          nullable: true
+        actual_departure:
+          type: string
+          format: date-time
+          nullable: true
+        scheduled_arrival:
+          type: string
+          format: date-time
+        estimated_arrival:
+          type: string
+          format: date-time
+          nullable: true
+        actual_arrival:
+          type: string
+          format: date-time
+          nullable: true
+        departure_delay_minutes:
+          type: integer
+          nullable: true
+        arrival_delay_minutes:
+          type: integer
+          nullable: true
+        departure_terminal:
+          type: string
+          nullable: true
+        departure_gate:
+          type: string
+          nullable: true
+        arrival_terminal:
+          type: string
+          nullable: true
+        arrival_gate:
+          type: string
+          nullable: true
+        aircraft_icao:
+          type: string
+          nullable: true
+        normalized_status:
+          $ref: '#/components/schemas/FlightStatusEnum'
+        status_mapped:
+          type: boolean
+        provider_raw_status:
+          type: string
+          nullable: true
+        data_source:
+          $ref: '#/components/schemas/DataSourceEnum'
+        is_stale:
+          type: boolean
+        last_updated:
+          type: string
+          format: date-time
+      required:
+      - actual_arrival
+      - actual_departure
+      - aircraft_icao
+      - airline
+      - airline_iata
+      - arrival_delay_minutes
+      - arrival_gate
+      - arrival_terminal
+      - data_source
+      - departure_delay_minutes
+      - departure_gate
+      - departure_terminal
+      - destination
+      - destination_iata
+      - estimated_arrival
+      - estimated_departure
+      - flight_iata
+      - flight_id
+      - flight_number
+      - is_stale
+      - last_updated
+      - normalized_status
+      - origin
+      - origin_iata
+      - provider_raw_status
+      - scheduled_arrival
+      - scheduled_departure
+      - status_mapped
+    FlightSuggestionItem:
+      type: object
+      description: Normalized autocomplete suggestion item.
+      properties:
+        iata_code:
+          type: string
+        name:
+          type: string
+        city:
+          type: string
+          default: ''
+        country_code:
+          type: string
+          default: ''
+      required:
+      - iata_code
+      - name
+    FlightSuggestionResponse:
+      type: object
+      description: Wrapper response for flight search suggestions.
+      properties:
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/FlightSuggestionItem'
+      required:
+      - results
+    HealthCheck:
+      type: object
+      properties:
+        status:
+          type: string
+        database:
+          type: string
+        redis:
+          type: string
+      required:
+      - database
+      - redis
+      - status
+    LoginRequest:
+      type: object
+      description: Email and password login payload.
+      properties:
+        email:
+          type: string
+          format: email
+          minLength: 1
+          maxLength: 255
+        password:
+          type: string
+          writeOnly: true
+          minLength: 1
+      required:
+      - email
+      - password
+    MessageResponse:
+      type: object
+      properties:
+        detail:
+          type: string
+      required:
+      - detail
+    MyReview:
+      type: object
+      description: Owner representation of a submitted flight review.
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        booking:
+          type: string
+          format: uuid
+          readOnly: true
+        flight:
+          type: string
+          format: uuid
+          readOnly: true
+        rating:
+          type: integer
+          readOnly: true
+        comment:
+          type: string
+          readOnly: true
+        is_visible:
+          type: boolean
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - booking
+      - comment
+      - created_at
+      - flight
+      - id
+      - is_visible
+      - rating
+      - updated_at
+    NotificationTypeEnum:
+      enum:
+      - BOOKING_CONFIRMED
+      - PAYMENT_FAILED
+      - BOOKING_CANCELLED
+      - FLIGHT_DELAYED
+      - FLIGHT_CANCELLED
+      type: string
+      description: |-
+        * `BOOKING_CONFIRMED` - Booking Confirmed
+        * `PAYMENT_FAILED` - Payment Failed
+        * `BOOKING_CANCELLED` - Booking Cancelled
+        * `FLIGHT_DELAYED` - Flight Delayed
+        * `FLIGHT_CANCELLED` - Flight Cancelled
+    PaginatedAdminFlightList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminFlight'
+    PaginatedAdminNotificationList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminNotification'
+    PaginatedAdminReviewList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminReview'
+    PaginatedAdminUserList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminUser'
+    PaginatedBookingList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Booking'
+    PaginatedPublicFlightList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/PublicFlight'
+    PaginatedPublicReviewList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/PublicReview'
+    PatchedAdminFlightWriteRequest:
+      type: object
+      description: Validation serializer for creating and updating flights.
+      properties:
+        flight_number:
+          type: string
+          minLength: 1
+          maxLength: 20
+        airline:
+          type: string
+          minLength: 1
+          maxLength: 120
+        airline_iata:
+          type: string
+          maxLength: 8
+        flight_iata:
+          type: string
+          maxLength: 20
+        origin:
+          type: string
+          minLength: 1
+          maxLength: 120
+        origin_iata:
+          type: string
+          minLength: 1
+          maxLength: 8
+        destination:
+          type: string
+          minLength: 1
+          maxLength: 120
+        destination_iata:
+          type: string
+          minLength: 1
+          maxLength: 8
+        departure_time:
+          type: string
+          format: date-time
+        arrival_time:
+          type: string
+          format: date-time
+        ticket_price:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+        total_seats:
+          type: integer
+          maximum: 2147483647
+          minimum: 1
+        available_seats:
+          type: integer
+          minimum: 0
+        flight_status:
+          $ref: '#/components/schemas/FlightStatusEnum'
+    PatchedProfileUpdateRequest:
+      type: object
+      description: Allows an authenticated user to update only non-privileged profile
+        fields.
+      properties:
+        first_name:
+          type: string
+          minLength: 1
+          maxLength: 150
+        last_name:
+          type: string
+          minLength: 1
+          maxLength: 150
+    PatchedReviewUpdateRequest:
+      type: object
+      description: Input validation for updating an existing review's rating and/or
+        comment.
+      properties:
+        rating:
+          type: integer
+          maximum: 5
+          minimum: 1
+        comment:
+          type: string
+          maxLength: 1500
+    PaymentMethodEnum:
+      enum:
+      - CARD
+      - UPI
+      - NET_BANKING
+      - WALLET
+      type: string
+      description: |-
+        * `CARD` - Credit / Debit Card
+        * `UPI` - UPI
+        * `NET_BANKING` - Net Banking
+        * `WALLET` - Digital Wallet
+    PaymentStatusEnum:
+      enum:
+      - PENDING
+      - SUCCESS
+      - FAILED
+      type: string
+      description: |-
+        * `PENDING` - Pending
+        * `SUCCESS` - Success
+        * `FAILED` - Failed
+    PaymentSummary:
+      type: object
+      description: Simulated payment record representation.
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          readOnly: true
+        payment_status:
+          allOf:
+          - $ref: '#/components/schemas/PaymentStatusEnum'
+          readOnly: true
+        payment_method:
+          allOf:
+          - $ref: '#/components/schemas/PaymentMethodEnum'
+          readOnly: true
+        transaction_reference:
+          type: string
+          readOnly: true
+        failure_reason:
+          type: string
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - amount
+      - created_at
+      - failure_reason
+      - id
+      - payment_method
+      - payment_status
+      - transaction_reference
+      - updated_at
+    ProviderHealth:
+      type: object
+      properties:
+        provider:
+          type: string
+        enabled:
+          type: boolean
+        last_request_succeeded:
+          type: boolean
+          nullable: true
+        last_successful_sync:
+          type: string
+          format: date-time
+          nullable: true
+        last_error:
+          type: string
+          nullable: true
+        synced_flights_count:
+          type: integer
+      required:
+      - enabled
+      - last_error
+      - last_request_succeeded
+      - last_successful_sync
+      - provider
+      - synced_flights_count
+    PublicFlight:
+      type: object
+      description: Public-facing flight details without internal audit timestamps.
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        flight_number:
+          type: string
+          readOnly: true
+        airline:
+          type: string
+          readOnly: true
+        airline_iata:
+          type: string
+          readOnly: true
+        flight_iata:
+          type: string
+          readOnly: true
+        origin:
+          type: string
+          readOnly: true
+        origin_iata:
+          type: string
+          readOnly: true
+        destination:
+          type: string
+          readOnly: true
+        destination_iata:
+          type: string
+          readOnly: true
+        departure_time:
+          type: string
+          format: date-time
+          readOnly: true
+        arrival_time:
+          type: string
+          format: date-time
+          readOnly: true
+        duration_minutes:
+          type: integer
+          readOnly: true
+        ticket_price:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          readOnly: true
+        total_seats:
+          type: integer
+          readOnly: true
+        available_seats:
+          type: integer
+          readOnly: true
+        flight_status:
+          allOf:
+          - $ref: '#/components/schemas/FlightStatusEnum'
+          readOnly: true
+      required:
+      - airline
+      - airline_iata
+      - arrival_time
+      - available_seats
+      - departure_time
+      - destination
+      - destination_iata
+      - duration_minutes
+      - flight_iata
+      - flight_number
+      - flight_status
+      - id
+      - origin
+      - origin_iata
+      - ticket_price
+      - total_seats
+    PublicReview:
+      type: object
+      description: Publicly visible passenger review without private account details.
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        flight:
+          type: string
+          format: uuid
+          readOnly: true
+        rating:
+          type: integer
+          readOnly: true
+        comment:
+          type: string
+          readOnly: true
+        reviewer_display_name:
+          type: string
+          readOnly: true
+        is_edited:
+          type: boolean
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - comment
+      - created_at
+      - flight
+      - id
+      - is_edited
+      - rating
+      - reviewer_display_name
+      - updated_at
+    RegisterRequest:
+      type: object
+      description: Public registration payload validation.
+      properties:
+        first_name:
+          type: string
+          minLength: 1
+          maxLength: 150
+        last_name:
+          type: string
+          minLength: 1
+          maxLength: 150
+        email:
+          type: string
+          format: email
+          minLength: 1
+          maxLength: 255
+        password:
+          type: string
+          writeOnly: true
+          minLength: 1
+        password_confirm:
+          type: string
+          writeOnly: true
+          minLength: 1
+      required:
+      - email
+      - first_name
+      - last_name
+      - password
+      - password_confirm
+    RegistrationResponse:
+      type: object
+      properties:
+        detail:
+          type: string
+        user:
+          $ref: '#/components/schemas/UserProfile'
+      required:
+      - detail
+      - user
+    ReviewCreateRequest:
+      type: object
+      description: Input validation for submitting a flight review (user and flight
+        are server-derived).
+      properties:
+        booking:
+          type: string
+          format: uuid
+        rating:
+          type: integer
+          maximum: 5
+          minimum: 1
+        comment:
+          type: string
+          default: ''
+          maxLength: 1500
+      required:
+      - booking
+      - rating
+    RoleEnum:
+      enum:
+      - USER
+      - ADMIN
+      type: string
+      description: |-
+        * `USER` - User
+        * `ADMIN` - Admin
+    StatusDistributionItem:
+      type: object
+      properties:
+        status:
+          type: string
+        label:
+          type: string
+        count:
+          type: integer
+      required:
+      - count
+      - label
+      - status
+    StatusEnum:
+      enum:
+      - PENDING
+      - SENT
+      - FAILED
+      type: string
+      description: |-
+        * `PENDING` - Pending
+        * `SENT` - Sent
+        * `FAILED` - Failed
+    TopRouteItem:
+      type: object
+      properties:
+        origin_iata:
+          type: string
+        destination_iata:
+          type: string
+        route:
+          type: string
+        bookings_count:
+          type: integer
+        seats_booked:
+          type: integer
+        simulated_revenue:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+      required:
+      - bookings_count
+      - destination_iata
+      - origin_iata
+      - route
+      - seats_booked
+      - simulated_revenue
+    UserProfile:
+      type: object
+      description: Safe user profile representation without sensitive internal fields.
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        email:
+          type: string
+          format: email
+          readOnly: true
+        first_name:
+          type: string
+          readOnly: true
+        last_name:
+          type: string
+          readOnly: true
+        role:
+          allOf:
+          - $ref: '#/components/schemas/RoleEnum'
+          readOnly: true
+        approval_status:
+          allOf:
+          - $ref: '#/components/schemas/ApprovalStatusEnum'
+          readOnly: true
+        date_joined:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - approval_status
+      - date_joined
+      - email
+      - first_name
+      - id
+      - last_name
+      - role
+    UserStats:
+      type: object
+      properties:
+        total_users:
+          type: integer
+        pending_users:
+          type: integer
+        approved_users:
+          type: integer
+        rejected_users:
+          type: integer
+      required:
+      - approved_users
+      - pending_users
+      - rejected_users
+      - total_users
+  securitySchemes:
+    jwtAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+    optionalJwtAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
