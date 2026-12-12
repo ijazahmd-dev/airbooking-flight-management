@@ -12,7 +12,10 @@ export async function searchFlights(
   const cleanParams: Record<string, string | number> = {};
   if (params.origin?.trim()) cleanParams.origin = params.origin.trim();
   if (params.destination?.trim()) cleanParams.destination = params.destination.trim();
-  if (params.departure_date) cleanParams.departure_date = params.departure_date;
+  if (params.departure_date) {
+    cleanParams.departure_date = params.departure_date;
+    cleanParams.tz_offset = new Date().getTimezoneOffset();
+  }
   if (params.min_price?.trim()) cleanParams.min_price = params.min_price.trim();
   if (params.max_price?.trim()) cleanParams.max_price = params.max_price.trim();
   if (params.airline?.trim()) cleanParams.airline = params.airline.trim();

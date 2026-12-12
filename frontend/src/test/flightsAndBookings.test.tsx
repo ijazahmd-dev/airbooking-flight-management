@@ -7,12 +7,27 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { BookFlightPage } from "@/features/bookings/pages/BookFlightPage";
 import { BookingPaymentPage } from "@/features/bookings/pages/BookingPaymentPage";
 import { MyTripsPage } from "@/features/bookings/pages/MyTripsPage";
+import { HomePage } from "@/features/flights/pages/HomePage";
 import { FlightSearchPage } from "@/features/flights/pages/FlightSearchPage";
 import * as bookingsApi from "@/features/bookings/services/bookingsApi";
 import * as flightsApi from "@/features/flights/services/flightsApi";
 
 vi.mock("@/features/flights/services/flightsApi");
 vi.mock("@/features/bookings/services/bookingsApi");
+vi.mock("@/features/auth/context/AuthContext", () => ({
+  useAuth: () => ({
+    user: null,
+    isInitialized: true,
+    isAuthenticated: false,
+    isApproved: false,
+    isAdmin: false,
+    login: vi.fn(),
+    register: vi.fn(),
+    logout: vi.fn(),
+    updateMe: vi.fn(),
+    refreshUser: vi.fn(),
+  }),
+}));
 
 const sampleFlight = {
   id: "flight-1",
@@ -191,5 +206,35 @@ describe("Flight search, booking flow, payment states, and My Trips", () => {
     await waitFor(() => {
       expect(bookingsApi.cancelBooking).toHaveBeenCalledWith("booking-1", expect.anything());
     });
+  });
+
+  it("renders the HomePage hero and submits quick search filters to /flights", async () => {
+    vi.mocked(flightsApi.searchFlights).mockResolvedValue({
+      count: 1,
+      next: null,
+      previous: null,
+      results: [sampleFlight],
+    });
+
+    const user = userEvent.setup();
+    renderWithQueryAndRouter(
+      <Routes>
+        <Route path="/" element={<HomePage />} />
+        <Route path="/flights" element={<div>Flights Destination Page</div>} />
+      </Routes>,
+      ["/"],
+    );
+
+    expect(
+      await screen.findByRole("heading", {
+        name: /quiet precision for every journey above the horizon/i,
+      }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("COK → DEL")).toBeInTheDocument();
+
+    await user.type(screen.getByLabelText(/origin/i), "COK");
+    await user.click(screen.getByRole("button", { name: /^search$/i }));
+
+    expect(await screen.findByText("Flights Destination Page")).toBeInTheDocument();
   });
 });

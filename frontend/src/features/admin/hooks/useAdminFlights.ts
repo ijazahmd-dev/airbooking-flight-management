@@ -16,6 +16,7 @@ import {
   createAdminFlight,
   deleteAdminFlight,
   fetchAdminFlights,
+  importFlightsFromAirLabs,
   updateAdminFlight,
 } from "../services/adminFlightsApi";
 
@@ -85,6 +86,23 @@ export function useDeleteFlightMutation() {
     },
     onError: (err) => {
       const parsed = parseApiError(err, "Failed to delete flight.");
+      toast.error(parsed.message);
+    },
+  });
+}
+
+export function useImportAirLabsFlightsMutation() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: importFlightsFromAirLabs,
+    onSuccess: (res) => {
+      toast.success(res.detail);
+      void queryClient.invalidateQueries({ queryKey: ADMIN_FLIGHTS_KEYS.all });
+      void queryClient.invalidateQueries({ queryKey: FLIGHT_KEYS.all });
+    },
+    onError: (err) => {
+      const parsed = parseApiError(err, "Failed to import flights from AirLabs.");
       toast.error(parsed.message);
     },
   });

@@ -332,3 +332,186 @@ class FlightStatusIntegrationTests(APITestCase):
         self.assertEqual(batch_res["synced"], 0)
         self.assertEqual(batch_res["failed"], 1)
 
+    # ------------------------------------------------------------------
+    # AirLabs Schedule Import & Search Auto-Sync Tests
+    # ------------------------------------------------------------------
+    @override_settings(AIRLABS_ENABLED=True, AIRLABS_API_KEY="secret-test-key")
+    @patch("apps.flights.providers.airlabs.requests.Session.get")
+    def test_admin_import_airlabs_schedules_and_search_sync(self, mock_get) -> None:
+        admin = User.objects.create_superuser(
+            email="airlabs-admin@airbooking.local",
+            password="StrongPassword123!",
+            first_name="Airlabs",
+            last_name="Admin",
+        )
+        import_url = reverse("admin-flight-import-airlabs")
+
+        # Regular user rejected (403)
+        self.client.force_authenticate(user=self.user)
+        self.assertEqual(
+            self.client.post(
+                import_url,
+                {"origin_iata": "COK", "destination_iata": "DEL"},
+                format="json",
+            ).status_code,
+            status.HTTP_403_FORBIDDEN,
+        )
+
+        # Admin imports live AirLabs /schedules response
+        dep_dt = timezone.now() + timedelta(hours=5)
+        arr_dt = dep_dt + timedelta(hours=3)
+        mock_get.return_value = _mock_http_response(
+            status_code=200,
+            json_data={
+                "response": [
+                    {
+                        "flight_iata": "AI9930",
+                        "airline_iata": "AI",
+                        "dep_iata": "COK",
+                        "arr_iata": "DEL",
+                        "dep_time_utc": dep_dt.strftime("%Y-%m-%d %H:%M"),
+                        "arr_time_utc": arr_dt.strftime("%Y-%m-%d %H:%M"),
+                        "dep_terminal": "T3",
+                        "dep_gate": "12",
+                        "status": "scheduled",
+                    }
+                ]
+            },
+        )
+        self.client.force_authenticate(user=admin)
+        import_res = self.client.post(
+            import_url,
+            {
+                "origin_iata": "COK",
+                "destination_iata": "DEL",
+                "default_price": "210.00",
+                "default_seats": 160,
+            },
+            format="json",
+        )
+        self.assertEqual(import_res.status_code, status.HTTP_200_OK)
+        self.assertEqual(import_res.data["created"], 1)
+        self.assertEqual(import_res.data["updated"], 0)
+        created_flight = Flight.objects.get(flight_number="AI9930")
+        self.assertEqual(created_flight.ticket_price, Decimal("210.00"))
+        self.assertEqual(created_flight.total_seats, 160)
+        self.assertEqual(created_flight.departure_gate, "12")
+
+        # Re-importing updates status/gate without altering price/seats
+        mock_get.return_value = _mock_http_response(
+            status_code=200,
+            json_data={
+                "response": [
+                    {
+                        "flight_iata": "AI9930",
+                        "airline_iata": "AI",
+                        "dep_iata": "COK",
+                        "arr_iata": "DEL",
+                        "dep_time_utc": dep_dt.strftime("%Y-%m-%d %H:%M"),
+                        "arr_time_utc": arr_dt.strftime("%Y-%m-%d %H:%M"),
+                        "dep_gate": "15",
+                        "status": "boarding",
+                    }
+                ]
+            },
+        )
+        reimport_res = self.client.post(
+            import_url,
+            {
+                "origin_iata": "COK",
+                "destination_iata": "DEL",
+                "default_price": "99.00",
+                "default_seats": 10,
+            },
+            format="json",
+        )
+        self.assertEqual(reimport_res.status_code, status.HTTP_200_OK)
+        self.assertEqual(reimport_res.data["updated"], 1)
+        created_flight.refresh_from_db()
+        self.assertEqual(created_flight.flight_status, Flight.FlightStatus.BOARDING)
+        self.assertEqual(created_flight.departure_gate, "15")
+        self.assertEqual(created_flight.ticket_price, Decimal("210.00"))
+        self.assertEqual(created_flight.total_seats, 160)
+
+        # Public route search syncs once per cooldown window
+        self.client.force_authenticate(user=None)
+        search_url = reverse("flight-list")
+        call_count_before = mock_get.call_count
+        s1 = self.client.get(search_url, {"origin": "kochi", "destination": "Delhi"})
+        self.assertEqual(s1.status_code, status.HTTP_200_OK)
+        self.assertGreaterEqual(s1.data["count"], 1)
+        self.assertEqual(mock_get.call_count, call_count_before + 1)
+
+        # Second search hits Redis cooldown without extra AirLabs request
+        s2 = self.client.get(search_url, {"origin": "kochi", "destination": "Delhi"})
+        self.assertEqual(s2.status_code, status.HTTP_200_OK)
+        self.assertEqual(mock_get.call_count, call_count_before + 1)
+
+        # Future dates within and beyond the 30-day window (both route-filtered & date-only) return flights
+        future_date_18 = (timezone.now().date() + timedelta(days=18)).isoformat()
+        s_future_route = self.client.get(
+            search_url,
+            {"origin": "kochi", "destination": "Delhi", "departure_date": future_date_18},
+        )
+        self.assertEqual(s_future_route.status_code, status.HTTP_200_OK)
+        self.assertGreaterEqual(s_future_route.data["count"], 1)
+
+        future_date_45 = (timezone.now().date() + timedelta(days=45)).isoformat()
+        s_future_date_only = self.client.get(search_url, {"departure_date": future_date_45})
+        self.assertEqual(s_future_date_only.status_code, status.HTTP_200_OK)
+        self.assertGreaterEqual(s_future_date_only.data["count"], 1)
+
+    @override_settings(AIRLABS_ENABLED=False, AIRLABS_API_KEY="")
+    def test_departure_date_filter_supports_browser_tz_offset(self) -> None:
+        # 2026-12-15 20:00 UTC is 2026-12-16 01:30 IST (tz_offset=-330)
+        Flight.objects.create(
+            flight_number="IX2299",
+            airline="Air India Express",
+            airline_iata="IX",
+            flight_iata="IX2299",
+            origin="Cochin",
+            origin_iata="COK",
+            destination="Delhi",
+            destination_iata="DEL",
+            departure_time="2026-12-15T20:00:00Z",
+            arrival_time="2026-12-15T23:15:00Z",
+            ticket_price=Decimal("160.00"),
+            total_seats=180,
+            available_seats=180,
+            flight_status=Flight.FlightStatus.SCHEDULED,
+        )
+        search_url = reverse("flight-list")
+        # In UTC, it matches Dec 15; with IST offset (-330), it matches Dec 16
+        res_ist = self.client.get(
+            search_url,
+            {"departure_date": "2026-12-16", "tz_offset": -330},
+        )
+        self.assertEqual(res_ist.status_code, status.HTTP_200_OK)
+        flight_nums = [f["flight_number"] for f in res_ist.data["results"]]
+        self.assertIn("IX2299", flight_nums)
+
+    @override_settings(AIRLABS_ENABLED=True, AIRLABS_API_KEY="secret-test-key")
+    @patch("apps.flights.providers.airlabs.requests.Session.get")
+    def test_status_lookup_falls_back_to_schedules_when_flight_endpoint_empty(self, mock_get) -> None:
+        mock_get.side_effect = [
+            _mock_http_response(status_code=200, json_data={"response": None}),
+            _mock_http_response(
+                status_code=200,
+                json_data={
+                    "response": [
+                        {
+                            "flight_iata": "AI101",
+                            "status": "scheduled",
+                            "dep_terminal": "T1",
+                            "dep_gate": "A2",
+                        }
+                    ]
+                },
+            ),
+        ]
+        res = self.client.get(self.status_url, {"refresh": "true"})
+        self.assertEqual(res.status_code, status.HTTP_200_OK)
+        self.assertEqual(res.data["data_source"], "LIVE")
+        self.assertEqual(res.data["departure_terminal"], "T1")
+        self.assertEqual(res.data["departure_gate"], "A2")
+

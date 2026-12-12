@@ -1,5 +1,5 @@
-import { Pencil, Plane, Plus, Search, Trash2 } from "lucide-react";
-import { useState } from "react";
+import { Pencil, Plane, Plus, Radio, Search, Trash2, X } from "lucide-react";
+import { useState, type FormEvent } from "react";
 
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
@@ -16,6 +16,7 @@ import {
   useAdminFlights,
   useCreateFlightMutation,
   useDeleteFlightMutation,
+  useImportAirLabsFlightsMutation,
   useUpdateFlightMutation,
 } from "../hooks/useAdminFlights";
 
@@ -35,6 +36,11 @@ export function AdminFlightsPage() {
   const [statusFilter, setStatusFilter] = useState<FlightStatus | "">("");
 
   const [formOpen, setFormOpen] = useState(false);
+  const [importOpen, setImportOpen] = useState(false);
+  const [importOrigin, setImportOrigin] = useState("COK");
+  const [importDest, setImportDest] = useState("DEL");
+  const [importSeats, setImportSeats] = useState("180");
+  const [importPrice, setImportPrice] = useState("");
   const [editingFlight, setEditingFlight] = useState<AdminFlight | null>(null);
   const [deletingFlight, setDeletingFlight] = useState<AdminFlight | null>(null);
 
@@ -47,6 +53,7 @@ export function AdminFlightsPage() {
   const createMutation = useCreateFlightMutation();
   const updateMutation = useUpdateFlightMutation();
   const deleteMutation = useDeleteFlightMutation();
+  const importAirLabsMutation = useImportAirLabsFlightsMutation();
 
   const totalPages = data ? Math.max(1, Math.ceil(data.count / 10)) : 1;
 
@@ -80,6 +87,22 @@ export function AdminFlightsPage() {
     }
   };
 
+  const handleImportAirLabs = async (event: FormEvent) => {
+    event.preventDefault();
+    try {
+      await importAirLabsMutation.mutateAsync({
+        origin_iata: importOrigin.trim().toUpperCase(),
+        destination_iata: importDest.trim().toUpperCase(),
+        limit: 12,
+        default_seats: Number(importSeats) || 180,
+        default_price: importPrice.trim() ? Number(importPrice) : null,
+      });
+      setImportOpen(false);
+    } catch {
+      // Error toast surfaced by useImportAirLabsFlightsMutation
+    }
+  };
+
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
@@ -88,14 +111,20 @@ export function AdminFlightsPage() {
             Flight Management
           </h1>
           <p className="text-sm text-slate-600">
-            Create, update, filter, and remove scheduled flights.
+            Create, update, import AirLabs schedules, and manage flights.
           </p>
         </div>
 
-        <Button onClick={openCreateModal}>
-          <Plus className="h-4 w-4" />
-          Add Flight
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button variant="secondary" onClick={() => setImportOpen(true)}>
+            <Radio className="h-4 w-4 text-sky-600" />
+            Import from AirLabs
+          </Button>
+          <Button onClick={openCreateModal}>
+            <Plus className="h-4 w-4" />
+            Add Flight
+          </Button>
+        </div>
       </div>
 
       <Card className="p-4">
@@ -268,6 +297,112 @@ export function AdminFlightsPage() {
         onCancel={() => setDeletingFlight(null)}
         onConfirm={handleConfirmDelete}
       />
+
+      {importOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="import-airlabs-title"
+        >
+          <Card className="w-full max-w-md p-6">
+            <div className="flex items-start justify-between border-b border-slate-200 pb-3">
+              <div>
+                <h2 id="import-airlabs-title" className="text-lg font-bold text-slate-900">
+                  Import Live AirLabs Schedules
+                </h2>
+                <p className="mt-0.5 text-xs text-slate-500">
+                  Fetch real scheduled flights from AirLabs API v9 for any route.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setImportOpen(false)}
+                className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+                aria-label="Close modal"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <form onSubmit={handleImportAirLabs} className="mt-4 space-y-4">
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-slate-700">
+                    Origin IATA
+                  </label>
+                  <input
+                    type="text"
+                    maxLength={8}
+                    value={importOrigin}
+                    onChange={(e) => setImportOrigin(e.target.value.toUpperCase())}
+                    placeholder="COK"
+                    required
+                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm uppercase focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-200"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-slate-700">
+                    Destination IATA
+                  </label>
+                  <input
+                    type="text"
+                    maxLength={8}
+                    value={importDest}
+                    onChange={(e) => setImportDest(e.target.value.toUpperCase())}
+                    placeholder="DEL"
+                    required
+                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm uppercase focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-200"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-slate-700">
+                    Default Seats
+                  </label>
+                  <input
+                    type="number"
+                    min={1}
+                    max={850}
+                    value={importSeats}
+                    onChange={(e) => setImportSeats(e.target.value)}
+                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-200"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-slate-700">
+                    Ticket Price (optional USD)
+                  </label>
+                  <input
+                    type="number"
+                    min={1}
+                    step="0.01"
+                    value={importPrice}
+                    onChange={(e) => setImportPrice(e.target.value)}
+                    placeholder="Auto by duration"
+                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-200"
+                  />
+                </div>
+              </div>
+
+              <div className="flex justify-end gap-2 pt-2">
+                <Button
+                  type="button"
+                  variant="secondary"
+                  onClick={() => setImportOpen(false)}
+                >
+                  Cancel
+                </Button>
+                <Button type="submit" isLoading={importAirLabsMutation.isPending}>
+                  Fetch & Import
+                </Button>
+              </div>
+            </form>
+          </Card>
+        </div>
+      )}
     </div>
   );
 }

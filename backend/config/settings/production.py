@@ -9,6 +9,11 @@ DEBUG = False
 if SECRET_KEY == "dev-insecure-change-me-before-production":  # noqa: F405
     raise ImproperlyConfigured("DJANGO_SECRET_KEY must be set in production.")
 
+EMAIL_BACKEND = env(  # noqa: F405
+    "EMAIL_BACKEND",
+    default="django.core.mail.backends.smtp.EmailBackend",
+)
+
 JWT_REFRESH_COOKIE_SECURE = True
 SESSION_COOKIE_SECURE = True
 CSRF_COOKIE_SECURE = True

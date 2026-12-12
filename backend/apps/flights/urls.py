@@ -3,6 +3,7 @@
 from django.urls import path
 
 from .views import (
+    AdminFlightAirLabsImportView,
     AdminFlightDetailView,
     AdminFlightListCreateView,
     PublicFlightDetailView,
@@ -18,5 +19,10 @@ urlpatterns = [
     path("flights/<uuid:id>/status/", PublicFlightStatusView.as_view(), name="flight-status"),
     # Admin flight management
     path("admin/flights/", AdminFlightListCreateView.as_view(), name="admin-flight-list-create"),
+    path(
+        "admin/flights/import-airlabs/",
+        AdminFlightAirLabsImportView.as_view(),
+        name="admin-flight-import-airlabs",
+    ),
     path("admin/flights/<uuid:id>/", AdminFlightDetailView.as_view(), name="admin-flight-detail"),
 ]

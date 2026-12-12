@@ -44,6 +44,33 @@ export async function updateAdminFlight(
   return response.data;
 }
 
+export interface AirLabsImportPayload {
+  origin_iata?: string;
+  destination_iata?: string;
+  airline_iata?: string;
+  limit?: number;
+  default_price?: number | null;
+  default_seats?: number;
+}
+
+export interface AirLabsImportResponse {
+  detail: string;
+  fetched: number;
+  created: number;
+  updated: number;
+  skipped: number;
+}
+
+export async function importFlightsFromAirLabs(
+  payload: AirLabsImportPayload,
+): Promise<AirLabsImportResponse> {
+  const response = await apiClient.post<AirLabsImportResponse>(
+    "/admin/flights/import-airlabs/",
+    payload,
+  );
+  return response.data;
+}
+
 export async function deleteAdminFlight(id: string): Promise<void> {
   await apiClient.delete(`/admin/flights/${id}/`);
 }

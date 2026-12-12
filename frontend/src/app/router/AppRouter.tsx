@@ -3,9 +3,13 @@ import { Navigate, Route, Routes } from "react-router-dom";
 
 import { AppShell } from "@/components/layout/AppShell";
 import { LoadingScreen } from "@/components/shared/LoadingScreen";
-import { useAuth } from "@/features/auth/context/AuthContext";
 import { AdminRoute, ProtectedRoute, PublicOnlyRoute } from "./RouteGuards";
 
+const HomePage = lazy(() =>
+  import("@/features/flights/pages/HomePage").then((m) => ({
+    default: m.HomePage,
+  })),
+);
 const FlightSearchPage = lazy(() =>
   import("@/features/flights/pages/FlightSearchPage").then((m) => ({
     default: m.FlightSearchPage,
@@ -98,34 +102,12 @@ const AdminBookingsPage = lazy(() =>
   })),
 );
 
-function RootRedirect() {
-  const { user, isInitialized } = useAuth();
-  if (!isInitialized) {
-    return <LoadingScreen />;
-  }
-  if (!user) {
-    return <Navigate to="/flights" replace />;
-  }
-  if (user.approval_status === "PENDING") {
-    return <Navigate to="/pending-approval" replace />;
-  }
-  if (user.approval_status === "REJECTED") {
-    return <Navigate to="/account-rejected" replace />;
-  }
-  return (
-    <Navigate
-      to={user.role === "ADMIN" ? "/admin/dashboard" : "/dashboard"}
-      replace
-    />
-  );
-}
-
 export function AppRouter() {
   return (
     <AppShell>
       <Suspense fallback={<LoadingScreen message="Loading page..." />}>
         <Routes>
-          <Route path="/" element={<RootRedirect />} />
+          <Route path="/" element={<HomePage />} />
 
           {/* Public Flight Search & Details */}
           <Route path="/flights" element={<FlightSearchPage />} />

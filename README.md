@@ -40,7 +40,7 @@ AirBooking provides an end-to-end airline reservation workflow with administrato
 
 ## 2. Key Features
 
-- **Administrator-Approved Onboarding**: Public registration assigns `PENDING` approval and `USER` role; only `APPROVED` users can authenticate (`403 ACCOUNT_PENDING` / `403 ACCOUNT_REJECTED` otherwise). Approval triggers an activation email via Celery `transaction.on_commit()`.
+- **Administrator-Approved Onboarding**: Public registration assigns `PENDING` approval and `USER` role; only `APPROVED` users can authenticate (`403 ACCOUNT_PENDING` / `403 ACCOUNT_REJECTED` otherwise). Approving or rejecting an account triggers an asynchronous notification email (via console in dev or Gmail SMTP when configured) using Celery `transaction.on_commit()`.
 - **Hardened JWT Authentication**: Short-lived access tokens stored in React memory only, HttpOnly `airbooking_refresh_token` cookies with rotation + blacklisting, CSRF validation (`X-CSRFToken`), and DRF request rate throttling.
 - **Public Flight Search & Discovery**: Multi-criteria filtering (`origin`, `destination`, `departure_date`, `min_price`, `max_price`, `min_seats`, `airline`, `status`, ordering, pagination) backed by `django-filter` and database indexes.
 - **Concurrency-Safe Booking & Simulated Payment**: Two-step reservation (`PENDING_PAYMENT` -> `CONFIRMED` / `FAILED` / `CANCELLED`) using `transaction.atomic()` and `select_for_update()` row locking, server-side price snapshots, idempotent simulated payments, atomic seat restoration, and optional 15-minute unpaid expiry via Celery.
@@ -202,7 +202,15 @@ Never commit `backend/.env` or `frontend/.env` (both are ignored in `.gitignore`
 | `JWT_REFRESH_COOKIE_NAME` | `airbooking_refresh_token` | HttpOnly refresh cookie name |
 | `JWT_REFRESH_COOKIE_SECURE` | `False` | Enforced `True` in `production.py` |
 | `JWT_REFRESH_COOKIE_SAMESITE` | `Lax` | Cookie SameSite policy |
-| `EMAIL_BACKEND` | `django.core.mail.backends.console.EmailBackend` | Console email backend in local development |
+| `EMAIL_BACKEND` | `django.core.mail.backends.console.EmailBackend` | Email backend (`console.EmailBackend` in dev; set `django.core.mail.backends.smtp.EmailBackend` for Gmail SMTP) |
+| `EMAIL_HOST` | `smtp.gmail.com` | SMTP server hostname |
+| `EMAIL_PORT` | `587` | SMTP server port (`587` for STARTTLS, `465` for SSL) |
+| `EMAIL_USE_TLS` | `True` | Use TLS (`True` on port `587`; mutually exclusive with SSL) |
+| `EMAIL_USE_SSL` | `False` | Use SSL (`True` on port `465`; leave `False` when using TLS) |
+| `EMAIL_HOST_USER` | *(empty)* | Gmail address for SMTP authentication |
+| `EMAIL_HOST_PASSWORD` | *(empty)* | Google 16-character App Password (backend `.env` only; never commit or log) |
+| `EMAIL_TIMEOUT` | `10` | SMTP socket timeout in seconds |
+| `DEFAULT_FROM_EMAIL` | `noreply@airbooking.local` | Sender address (for Gmail SMTP, use your Gmail address or `AirBooking <you@gmail.com>`) |
 | `AIRLABS_ENABLED` | `True` | Toggle external AirLabs lookups (`False` forces `DEMO`) |
 | `AIRLABS_API_KEY` | *(empty)* | AirLabs API v9 key (backend-only; falls back to `DEMO` when unset) |
 | `AIRLABS_BASE_URL` | `https://airlabs.co/api/v9` | AirLabs REST base URL |
@@ -211,6 +219,27 @@ Never commit `backend/.env` or `frontend/.env` (both are ignored in `.gitignore`
 | `FLIGHT_STATUS_SYNC_INTERVAL_SECONDS` | `300` | Celery Beat periodic sync interval |
 | `SECURE_SSL_REDIRECT` | `True` (prod only) | Redirect HTTP -> HTTPS in `production.py` |
 | `SECURE_HSTS_SECONDS` | `31536000` (prod only) | HSTS header duration in `production.py` |
+
+### Gmail SMTP Configuration (Real Email Delivery)
+
+By default, local development uses Django's console email backend (`django.core.mail.backends.console.EmailBackend`), printing approval and rejection emails to Celery worker logs without requiring SMTP credentials.
+
+To send real emails through Gmail SMTP:
+1. Enable **2-Step Verification** on your Google Account (`myaccount.google.com/security`).
+2. Generate a **16-character App Password** under **Security -> 2-Step Verification -> App passwords**.
+3. Update `backend/.env` (never commit `.env` or share the App Password):
+   ```env
+   EMAIL_BACKEND=django.core.mail.backends.smtp.EmailBackend
+   EMAIL_HOST=smtp.gmail.com
+   EMAIL_PORT=587
+   EMAIL_USE_TLS=True
+   EMAIL_USE_SSL=False
+   EMAIL_HOST_USER=your-email@gmail.com
+   EMAIL_HOST_PASSWORD=your-16-char-app-password
+   EMAIL_TIMEOUT=10
+   DEFAULT_FROM_EMAIL=AirBooking <your-email@gmail.com>
+   ```
+4. Restart the Django server and Celery worker so both load the updated SMTP environment variables.
 
 ### Frontend (`frontend/.env`)
 
@@ -246,6 +275,8 @@ pip install -r requirements.txt
 python manage.py check
 python manage.py migrate
 python manage.py seed_admin
+python manage.py seed_flights          # Optional offline sample flights
+python manage.py import_airlabs_flights # Fetch real live schedules when AIRLABS_API_KEY is set
 ```
 
 ---
@@ -327,7 +358,7 @@ cd backend && .venv/bin/python manage.py spectacular --validate --fail-on-warn
 - `POST /api/auth/token/refresh/` — CSRF-protected rotation & blacklisting (`60/min` throttle).
 - `POST /api/auth/logout/` — CSRF-protected refresh token blacklist + cookie removal.
 - `GET/PATCH /api/auth/me/` — Session hydration and safe profile updates (`first_name`, `last_name`).
-- `GET /api/admin/users/`, `GET /api/admin/users/pending/`, `POST /api/admin/users/{id}/approve/`, `POST /api/admin/users/{id}/reject/` — Admin approval endpoints dispatching activation emails via Celery `transaction.on_commit()`.
+- `GET /api/admin/users/`, `GET /api/admin/users/pending/`, `POST /api/admin/users/{id}/approve/`, `POST /api/admin/users/{id}/reject/` — Admin approval/rejection endpoints dispatching notification emails via Celery `transaction.on_commit()`.
 
 ---
 
@@ -335,7 +366,9 @@ cd backend && .venv/bin/python manage.py spectacular --validate --fail-on-warn
 
 - `GET /api/flights/` (alias `GET /api/flights/search/`) — Public paginated search excluding `CANCELLED` flights; supports `origin`, `destination`, `departure_date`, `return_date`, `min_price`, `max_price`, `min_seats`, `airline`, `status`, `ordering`, `page`, `page_size`.
 - `GET /api/flights/{id}/` — Public flight detail snapshot.
-- `GET /api/flights/{id}/status/` (`?refresh=true` optional) — Normalized status, delays, terminals/gates, `data_source` (`LIVE`, `CACHED`, `DEMO`), `is_stale`, `last_updated`.
+- `GET /api/flights/{id}/status/` (`?refresh=true` optional) — Normalized status, delays, terminals/gates, `data_source` (`LIVE`, `CACHED`, `DEMO`), `is_stale`, `last_updated` (queries `/api/v9/flight` with `/api/v9/schedules` fallback).
+- `POST /api/admin/flights/import-airlabs/` — Administrator endpoint (and **Import from AirLabs** modal in `/admin/flights`) to import live schedules from AirLabs `/api/v9/schedules` into PostgreSQL.
+- Searching `GET /api/flights/` with an `origin` and `destination` that resolve to airport IATA codes automatically syncs live AirLabs schedules once per 10-minute Redis cooldown when `AIRLABS_API_KEY` is configured.
 
 ---
 
@@ -383,7 +416,7 @@ npm run build
 
 ### Known Limitations
 - **Simulated Payments**: Payment processing is strictly simulated (`CARD`, `UPI`, `NET_BANKING`, `WALLET`) without a live payment gateway; payment failure handling is verified in automated service-level and API tests.
-- **Email Delivery**: Uses Django's console email backend in local development (emails print to terminal/Celery logs).
+- **Email Delivery**: Uses Django's console email backend by default when SMTP is not configured, and supports real SMTP delivery (such as Gmail SMTP with a Google App Password) when enabled via `backend/.env`.
 - **AirLabs Plan Scope**: Free/starter AirLabs plans enforce request quotas and may omit optional terminal/gate/telemetry fields for non-active or future flights; historical/untracked routes gracefully fall back to cached or `DEMO` data.
 - **Rate-Limit Cache**: DRF throttling counters rely on Django's Redis cache backend in normal operation (and in-memory/Redis cache during test runs).
 
@@ -408,7 +441,7 @@ npm run build
 - [x] Git repository cleanly structured with `.env` excluded via `.gitignore` and `.env.example` templates provided
 - [x] Backend modular monolith (`accounts`, `flights`, `bookings`, `dashboard`), migrations, Swagger/OpenAPI docs (`/api/docs/`)
 - [x] Frontend feature-based React SPA with lazy-loaded route code splitting and `ErrorBoundary`
-- [x] Automated backend tests (`59` tests) and frontend tests (`8` Vitest tests) passing
+- [x] Automated backend tests (`67` tests) and frontend tests (`8` Vitest tests) passing
 - [x] Comprehensive `README.md` setup, workflow, and architecture documentation
 - [ ] Interactive UI screenshots saved in `docs/screenshots/`
 - [ ] Walkthrough demo video recorded showing registration approval, flight search/status, simulated booking/payment, My Trips cancellation, and Admin dashboard

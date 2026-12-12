@@ -13,7 +13,7 @@ from rest_framework_simplejwt.serializers import TokenRefreshSerializer
 from rest_framework_simplejwt.tokens import RefreshToken
 
 from .models import User
-from .tasks import send_account_activation_email
+from .tasks import send_account_activation_email, send_account_rejection_email
 
 logger = logging.getLogger(__name__)
 
@@ -208,15 +208,26 @@ def clear_refresh_cookie(response: HttpResponse) -> None:
     )
 
 
-def dispatch_activation_email(user_id: str) -> None:
-    """Dispatch Celery activation email without letting broker errors fail approval."""
+def _enqueue_email_task(task_callable, user_id: str, action_label: str) -> None:
+    """Dispatch an account notification task without failing the transaction on broker error."""
     try:
-        send_account_activation_email.delay(user_id)
+        task_callable(user_id)
     except Exception:
         logger.exception(
-            "Unable to enqueue activation email task for user %s; approval remains committed.",
+            "Unable to enqueue %s email task for user %s; decision remains committed.",
+            action_label,
             user_id,
         )
+
+
+def dispatch_activation_email(user_id: str) -> None:
+    """Dispatch Celery activation email without letting broker errors fail approval."""
+    _enqueue_email_task(send_account_activation_email.delay, user_id, "activation")
+
+
+def dispatch_rejection_email(user_id: str) -> None:
+    """Dispatch Celery rejection email without letting broker errors fail rejection."""
+    _enqueue_email_task(send_account_rejection_email.delay, user_id, "rejection")
 
 
 def _validate_admin_target_for_review(target_user: User, acting_admin: User) -> None:
@@ -303,5 +314,8 @@ def reject_user(*, user_id, acting_admin: User) -> User:
 
         target_user.approval_status = User.ApprovalStatus.REJECTED
         target_user.save(update_fields=["approval_status"])
+
+        rejected_user_id = str(target_user.id)
+        transaction.on_commit(lambda: dispatch_rejection_email(rejected_user_id))
 
     return target_user

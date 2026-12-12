@@ -1,2 +1,23 @@
 @import "tailwindcss";
 
+:root {
+  --mist-deep: #334856;
+  --mist-slate: #5c7a8c;
+  --mist-steel: #7c9bae;
+  --mist-soft: #9cb5c4;
+  --mist-fog: #d5e0e6;
+  --mist-surface: #eef2f4;
+  --mist-canvas: #f6f8f9;
+  --mist-ink: #1e2c35;
+  --mist-muted: #5e717d;
+}
+
+body {
+  font-family: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  background-color: var(--mist-canvas);
+  color: var(--mist-ink);
+}
+
+.font-serif-display {
+  font-family: "Cormorant Garamond", Georgia, "Times New Roman", serif;
+}

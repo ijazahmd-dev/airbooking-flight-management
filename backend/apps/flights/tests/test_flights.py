@@ -4,7 +4,9 @@ from datetime import datetime, timedelta, timezone as dt_timezone
 from decimal import Decimal
 from unittest.mock import patch
 
+from django.core.management import call_command
 from django.db.models.deletion import ProtectedError
+from django.test import override_settings
 from django.urls import reverse
 from rest_framework import status
 from rest_framework.test import APITestCase
@@ -13,6 +15,7 @@ from apps.accounts.models import User
 from apps.flights.models import Flight
 
 
+@override_settings(AIRLABS_ENABLED=False, AIRLABS_API_KEY="")
 class FlightManagementAndSearchTests(APITestCase):
     """Comprehensive tests for Phase 3 flight management and search."""
 
@@ -266,7 +269,7 @@ class FlightManagementAndSearchTests(APITestCase):
         self.assertEqual(res_iata.status_code, status.HTTP_200_OK)
         self.assertEqual(res_iata.data["count"], 2)
 
-        # By airport name substring
+        # By airport name substring & city alias (kochi -> Cochin/COK)
         res_name = self.client.get(
             self.public_list_url,
             {"origin": "Cochin", "destination": "Chhatrapati"},
@@ -274,6 +277,13 @@ class FlightManagementAndSearchTests(APITestCase):
         self.assertEqual(res_name.status_code, status.HTTP_200_OK)
         self.assertEqual(res_name.data["count"], 1)
         self.assertEqual(res_name.data["results"][0]["flight_number"], "6E204")
+
+        res_alias = self.client.get(
+            self.public_list_url,
+            {"origin": "kochi", "destination": "Delhi"},
+        )
+        self.assertEqual(res_alias.status_code, status.HTTP_200_OK)
+        self.assertEqual(res_alias.data["count"], 2)
 
     def test_departure_date_filtering(self) -> None:
         res_day1 = self.client.get(self.public_list_url, {"departure_date": "2026-12-20"})
@@ -335,4 +345,13 @@ class FlightManagementAndSearchTests(APITestCase):
         self.assertEqual(res.data["available_seats"], 42)
         self.assertNotIn("created_at", res.data)
         self.assertNotIn("updated_at", res.data)
+
+    def test_seed_flights_command_is_idempotent(self) -> None:
+        initial_count = Flight.objects.count()
+        call_command("seed_flights")
+        after_first = Flight.objects.count()
+        self.assertGreater(after_first, initial_count)
+
+        call_command("seed_flights")
+        self.assertEqual(Flight.objects.count(), after_first)
 

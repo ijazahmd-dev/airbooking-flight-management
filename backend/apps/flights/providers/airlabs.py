@@ -68,7 +68,7 @@ def _safe_str(value: object) -> str | None:
 
 
 class AirLabsFlightStatusProvider(BaseFlightStatusProvider):
-    """Fetches and normalizes live flight status from AirLabs API v9 (/flight)."""
+    """Fetches and normalizes live flight status and schedules from AirLabs API v9."""
 
     def __init__(self, session: requests.Session | None = None) -> None:
         self._session = session or requests.Session()
@@ -79,7 +79,7 @@ class AirLabsFlightStatusProvider(BaseFlightStatusProvider):
             and getattr(settings, "AIRLABS_API_KEY", "").strip()
         )
 
-    def fetch_flight_status(self, flight: Flight) -> NormalizedFlightStatus:
+    def _request_response(self, endpoint: str, params: dict[str, str], label: str) -> object:
         if not getattr(settings, "AIRLABS_ENABLED", True):
             raise ProviderConfigurationError("AirLabs integration is disabled.")
 
@@ -87,25 +87,22 @@ class AirLabsFlightStatusProvider(BaseFlightStatusProvider):
         if not api_key:
             raise ProviderConfigurationError("AirLabs API key is not configured.")
 
-        flight_iata = (flight.flight_iata or flight.flight_number).strip().upper()
-        if not flight_iata:
-            raise ProviderNotFoundError("Flight IATA code is required for AirLabs lookup.")
-
         base_url = getattr(settings, "AIRLABS_BASE_URL", "https://airlabs.co/api/v9").rstrip("/")
         read_timeout = float(getattr(settings, "AIRLABS_TIMEOUT_SECONDS", 8.0))
-        url = f"{base_url}/flight"
+        url = f"{base_url}/{endpoint.lstrip('/')}"
+        query = {**params, "api_key": api_key}
 
         try:
             response = self._session.get(
                 url,
-                params={"flight_iata": flight_iata, "api_key": api_key},
+                params=query,
                 timeout=(3.0, read_timeout),
             )
         except requests.Timeout as exc:
-            logger.warning("AirLabs request timed out for flight %s.", flight_iata)
+            logger.warning("AirLabs request timed out for %s.", label)
             raise ProviderNetworkError("AirLabs request timed out.") from exc
         except requests.RequestException as exc:
-            logger.warning("AirLabs network error for flight %s.", flight_iata)
+            logger.warning("AirLabs network error for %s.", label)
             raise ProviderNetworkError("Network failure connecting to AirLabs.") from exc
 
         if response.status_code in (401, 403):
@@ -113,7 +110,7 @@ class AirLabsFlightStatusProvider(BaseFlightStatusProvider):
         if response.status_code == 429:
             raise ProviderRateLimitError("AirLabs rate limit exceeded.")
         if response.status_code == 404:
-            raise ProviderNotFoundError(f"Flight {flight_iata} was not found on AirLabs.")
+            raise ProviderNotFoundError(f"{label} was not found on AirLabs.")
         if response.status_code >= 400:
             raise ProviderResponseError(
                 f"AirLabs returned HTTP {response.status_code}."
@@ -128,15 +125,117 @@ class AirLabsFlightStatusProvider(BaseFlightStatusProvider):
             raise ProviderResponseError("Unexpected AirLabs payload structure.")
 
         if "error" in payload and payload["error"]:
-            self._raise_for_airlabs_error(payload["error"], flight_iata)
+            self._raise_for_airlabs_error(payload["error"], label)
 
-        record = payload.get("response")
-        if isinstance(record, list):
-            record = record[0] if record else None
+        return payload.get("response")
+
+    def fetch_flight_status(self, flight: Flight) -> NormalizedFlightStatus:
+        flight_iata = (flight.flight_iata or flight.flight_number).strip().upper()
+        if not flight_iata:
+            raise ProviderNotFoundError("Flight IATA code is required for AirLabs lookup.")
+
+        record = None
+        try:
+            raw_resp = self._request_response(
+                "flight",
+                {"flight_iata": flight_iata},
+                f"flight {flight_iata}",
+            )
+            record = raw_resp[0] if isinstance(raw_resp, list) and raw_resp else raw_resp
+        except ProviderNotFoundError:
+            record = None
+
+        if not isinstance(record, dict) or not record:
+            sched_resp = self._request_response(
+                "schedules",
+                {"flight_iata": flight_iata},
+                f"flight {flight_iata}",
+            )
+            if isinstance(sched_resp, list):
+                record = sched_resp[0] if sched_resp else None
+            elif isinstance(sched_resp, dict):
+                record = sched_resp
+
         if not isinstance(record, dict) or not record:
             raise ProviderNotFoundError(f"No live AirLabs status found for {flight_iata}.")
 
         return self._normalize_record(flight, record)
+
+    def fetch_schedules(
+        self,
+        *,
+        origin_iata: str = "",
+        destination_iata: str = "",
+        airline_iata: str = "",
+        limit: int = 20,
+    ) -> list[dict]:
+        """Fetch scheduled/active flights from AirLabs /api/v9/schedules."""
+        params: dict[str, str] = {}
+        if origin_iata.strip():
+            params["dep_iata"] = origin_iata.strip().upper()
+        if destination_iata.strip():
+            params["arr_iata"] = destination_iata.strip().upper()
+        if airline_iata.strip():
+            params["airline_iata"] = airline_iata.strip().upper()
+
+        if not params:
+            raise ProviderConfigurationError(
+                "At least origin_iata, destination_iata, or airline_iata is required."
+            )
+
+        label = f"route {params.get('dep_iata', '*')}->{params.get('arr_iata', '*')}"
+        raw_resp = self._request_response("schedules", params, label)
+        if not isinstance(raw_resp, list):
+            return []
+
+        normalized_items: list[dict] = []
+        for record in raw_resp:
+            if not isinstance(record, dict):
+                continue
+            flight_iata = _safe_str(record.get("flight_iata"))
+            dep_iata = _safe_str(record.get("dep_iata"))
+            arr_iata = _safe_str(record.get("arr_iata"))
+            dep_iso = _parse_airlabs_datetime(record.get("dep_time_utc") or record.get("dep_time"))
+            arr_iso = _parse_airlabs_datetime(record.get("arr_time_utc") or record.get("arr_time"))
+            if not (flight_iata and dep_iata and arr_iata and dep_iso and arr_iso):
+                continue
+
+            airline_code = _safe_str(record.get("airline_iata")) or flight_iata[:2]
+            raw_status = _safe_str(record.get("status"))
+            dep_delay = _safe_int(record.get("dep_delayed") or record.get("delayed"))
+            arr_delay = _safe_int(record.get("arr_delayed"))
+            mapped_status, status_mapped = map_airlabs_status(
+                raw_status,
+                departure_delay_minutes=dep_delay,
+                existing_status=Flight.FlightStatus.SCHEDULED,
+            )
+
+            normalized_items.append(
+                {
+                    "flight_number": flight_iata.upper(),
+                    "flight_iata": flight_iata.upper(),
+                    "airline_iata": airline_code.upper(),
+                    "airline_name": _safe_str(record.get("airline_name")),
+                    "origin_iata": dep_iata.upper(),
+                    "destination_iata": arr_iata.upper(),
+                    "departure_time": datetime.fromisoformat(dep_iso),
+                    "arrival_time": datetime.fromisoformat(arr_iso),
+                    "flight_status": mapped_status,
+                    "status_mapped": status_mapped,
+                    "departure_terminal": _safe_str(record.get("dep_terminal")) or "",
+                    "departure_gate": _safe_str(record.get("dep_gate")) or "",
+                    "arrival_terminal": _safe_str(record.get("arr_terminal")) or "",
+                    "arrival_gate": _safe_str(record.get("arr_gate")) or "",
+                    "departure_delay_minutes": dep_delay,
+                    "arrival_delay_minutes": arr_delay,
+                    "aircraft_icao": _safe_str(record.get("aircraft_icao")) or "",
+                    "is_codeshare": bool(record.get("cs_flight_iata")),
+                }
+            )
+            if len(normalized_items) >= limit:
+                break
+
+        return normalized_items
 
     def _raise_for_airlabs_error(self, error_obj: object, flight_iata: str) -> None:
         if isinstance(error_obj, dict):

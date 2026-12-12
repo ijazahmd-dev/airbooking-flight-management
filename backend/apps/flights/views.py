@@ -14,6 +14,8 @@ from .filters import FlightFilter
 from .models import Flight
 from .pagination import FlightPagination
 from .serializers import (
+    AdminAirLabsImportResponseSerializer,
+    AdminAirLabsImportSerializer,
     AdminFlightSerializer,
     AdminFlightWriteSerializer,
     FlightSearchQuerySerializer,
@@ -26,6 +28,8 @@ from .services import (
     create_flight,
     delete_flight,
     get_flight_status,
+    import_flights_from_airlabs,
+    maybe_sync_route_from_airlabs,
     update_flight,
 )
 
@@ -62,6 +66,12 @@ class PublicFlightSearchView(generics.ListAPIView):
     def list(self, request, *args, **kwargs):
         query_validator = FlightSearchQuerySerializer(data=request.query_params)
         query_validator.is_valid(raise_exception=True)
+        maybe_sync_route_from_airlabs(
+            origin=query_validator.validated_data.get("origin", ""),
+            destination=query_validator.validated_data.get("destination", ""),
+            departure_date=query_validator.validated_data.get("departure_date"),
+            tz_offset=query_validator.validated_data.get("tz_offset"),
+        )
         return super().list(request, *args, **kwargs)
 
 
@@ -254,3 +264,51 @@ class AdminFlightDetailView(generics.RetrieveUpdateDestroyAPIView):
                 status=exc.http_status,
             )
         return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class AdminFlightAirLabsImportView(APIView):
+    """Admin endpoint to import real flight schedules from AirLabs API v9 (/schedules)."""
+
+    permission_classes = [IsAdminUserRole]
+
+    @extend_schema(
+        tags=["Admin Flights"],
+        summary="Import live flight schedules from AirLabs",
+        request=AdminAirLabsImportSerializer,
+        responses={
+            200: AdminAirLabsImportResponseSerializer,
+            400: OpenApiResponse(response=ErrorDetailSerializer, description="Validation error"),
+            502: OpenApiResponse(response=ErrorDetailSerializer, description="Provider error"),
+            503: OpenApiResponse(response=ErrorDetailSerializer, description="AirLabs unavailable"),
+        },
+    )
+    def post(self, request) -> Response:
+        serializer = AdminAirLabsImportSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        data = serializer.validated_data
+        try:
+            summary = import_flights_from_airlabs(
+                origin_iata=data["origin_iata"],
+                destination_iata=data["destination_iata"],
+                airline_iata=data["airline_iata"],
+                limit=data["limit"],
+                default_price=data["default_price"],
+                default_seats=data["default_seats"],
+                schedule_days_ahead=data["schedule_days_ahead"],
+            )
+        except FlightServiceError as exc:
+            return Response(
+                {"detail": exc.detail, "code": exc.code},
+                status=exc.http_status,
+            )
+
+        return Response(
+            {
+                "detail": (
+                    f"AirLabs import completed: {summary['created']} created, "
+                    f"{summary['updated']} updated ({summary['fetched']} fetched)."
+                ),
+                **summary,
+            },
+            status=status.HTTP_200_OK,
+        )

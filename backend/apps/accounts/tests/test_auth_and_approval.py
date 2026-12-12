@@ -1,7 +1,9 @@
 """Automated tests for authentication, JWT cookies, CSRF, admin approval, and Celery email."""
 
 from unittest.mock import patch
+import smtplib
 
+from celery.exceptions import Retry
 from django.conf import settings
 from django.core import mail
 from django.test import override_settings
@@ -11,7 +13,10 @@ from rest_framework.test import APIClient, APITestCase
 from rest_framework_simplejwt.tokens import RefreshToken
 
 from apps.accounts.models import User
-from apps.accounts.tasks import send_account_activation_email
+from apps.accounts.tasks import (
+    send_account_activation_email,
+    send_account_rejection_email,
+)
 
 
 class AuthAndApprovalTests(APITestCase):
@@ -366,14 +371,17 @@ class AuthAndApprovalTests(APITestCase):
         self.assertEqual(self.pending_user.approval_status, User.ApprovalStatus.APPROVED)
         mock_delay.assert_called_once()
 
-    def test_admin_can_reject_pending_user_and_guards_apply(self) -> None:
+    @patch("apps.accounts.services.send_account_rejection_email.delay")
+    def test_admin_can_reject_pending_user_and_guards_apply(self, mock_reject_delay) -> None:
         self.client.force_authenticate(user=self.admin)
         reject_url = reverse("admin-user-reject", kwargs={"user_id": self.pending_user.id})
 
-        response = self.client.post(reject_url)
+        with self.captureOnCommitCallbacks(execute=True):
+            response = self.client.post(reject_url)
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.pending_user.refresh_from_db()
         self.assertEqual(self.pending_user.approval_status, User.ApprovalStatus.REJECTED)
+        mock_reject_delay.assert_called_once_with(str(self.pending_user.id))
 
         # Rejecting already-rejected user fails cleanly
         repeat_res = self.client.post(reject_url)
@@ -386,12 +394,32 @@ class AuthAndApprovalTests(APITestCase):
         self.assertEqual(self_res.status_code, status.HTTP_400_BAD_REQUEST)
         self.assertEqual(self_res.data["code"], "CANNOT_MODIFY_SELF")
 
-    @override_settings(EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend")
+    @patch(
+        "apps.accounts.services.send_account_rejection_email.delay",
+        side_effect=RuntimeError("Redis broker unreachable"),
+    )
+    def test_rejection_email_broker_failure_does_not_undo_rejection(self, mock_delay) -> None:
+        self.client.force_authenticate(user=self.admin)
+        reject_url = reverse("admin-user-reject", kwargs={"user_id": self.pending_user.id})
+
+        with self.captureOnCommitCallbacks(execute=True):
+            response = self.client.post(reject_url)
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.pending_user.refresh_from_db()
+        self.assertEqual(self.pending_user.approval_status, User.ApprovalStatus.REJECTED)
+        mock_delay.assert_called_once()
+
+    @override_settings(
+        EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend",
+        DEFAULT_FROM_EMAIL="sender@airbooking.test",
+    )
     def test_activation_email_task_sends_email_for_approved_user(self) -> None:
         mail.outbox.clear()
         sent = send_account_activation_email(str(self.approved_user.id))
         self.assertTrue(sent)
         self.assertEqual(len(mail.outbox), 1)
+        self.assertEqual(mail.outbox[0].from_email, "sender@airbooking.test")
         self.assertEqual(mail.outbox[0].to, [self.approved_user.email])
         self.assertIn("Approved", mail.outbox[0].subject)
 
@@ -400,4 +428,69 @@ class AuthAndApprovalTests(APITestCase):
         skipped = send_account_activation_email(str(self.pending_user.id))
         self.assertFalse(skipped)
         self.assertEqual(len(mail.outbox), 0)
+
+    @override_settings(
+        EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend",
+        DEFAULT_FROM_EMAIL="sender@airbooking.test",
+    )
+    def test_rejection_email_task_sends_email_for_rejected_user(self) -> None:
+        mail.outbox.clear()
+        sent = send_account_rejection_email(str(self.rejected_user.id))
+        self.assertTrue(sent)
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertEqual(mail.outbox[0].from_email, "sender@airbooking.test")
+        self.assertEqual(mail.outbox[0].to, [self.rejected_user.email])
+        self.assertIn("Registration", mail.outbox[0].subject)
+
+        # Approved user should not receive rejection email
+        mail.outbox.clear()
+        skipped = send_account_rejection_email(str(self.approved_user.id))
+        self.assertFalse(skipped)
+        self.assertEqual(len(mail.outbox), 0)
+
+    @override_settings(
+        EMAIL_HOST_USER="smtp-user@gmail.com",
+        EMAIL_HOST_PASSWORD="super-secret-app-password",
+    )
+    @patch(
+        "apps.accounts.tasks.send_mail",
+        side_effect=smtplib.SMTPAuthenticationError(
+            535,
+            b"5.7.8 Authentication failed for smtp-user@gmail.com with super-secret-app-password",
+        ),
+    )
+    def test_email_delivery_failure_retries_and_redacts_credentials(self, mock_send_mail) -> None:
+        with patch.object(
+            send_account_activation_email,
+            "retry",
+            side_effect=Retry("retrying"),
+        ) as mock_retry:
+            with self.assertLogs("apps.accounts.tasks", level="ERROR") as captured_logs:
+                with self.assertRaises(Retry):
+                    send_account_activation_email(str(self.approved_user.id))
+
+        mock_send_mail.assert_called_once()
+        mock_retry.assert_called_once()
+        combined_logs = "\n".join(captured_logs.output)
+        self.assertNotIn("super-secret-app-password", combined_logs)
+        self.assertNotIn("smtp-user@gmail.com", combined_logs)
+        self.assertIn("[REDACTED]", combined_logs)
+
+    def test_smtp_settings_configured_and_hidden_from_api_responses(self) -> None:
+        for attr in (
+            "EMAIL_BACKEND",
+            "EMAIL_HOST",
+            "EMAIL_PORT",
+            "EMAIL_USE_TLS",
+            "EMAIL_USE_SSL",
+            "EMAIL_HOST_USER",
+            "EMAIL_HOST_PASSWORD",
+            "DEFAULT_FROM_EMAIL",
+        ):
+            self.assertTrue(hasattr(settings, attr), f"Missing setting {attr}")
+
+        self.client.force_authenticate(user=self.approved_user)
+        me_res = self.client.get(self.me_url)
+        self.assertEqual(me_res.status_code, status.HTTP_200_OK)
+        self.assertNotIn("EMAIL_HOST_PASSWORD", str(me_res.data))
 

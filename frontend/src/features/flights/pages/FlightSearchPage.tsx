@@ -1,5 +1,6 @@
 import { AlertCircle, PlaneTakeoff, RotateCcw, Search } from "lucide-react";
 import { useState, type FormEvent } from "react";
+import { useSearchParams } from "react-router-dom";
 
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
@@ -35,9 +36,16 @@ const PUBLIC_STATUS_OPTIONS: Array<Exclude<FlightStatus, "CANCELLED">> = [
 ];
 
 export function FlightSearchPage() {
-  const [draft, setDraft] = useState<FlightSearchParams>(INITIAL_FORM_STATE);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const initialState: FlightSearchParams = {
+    ...INITIAL_FORM_STATE,
+    origin: searchParams.get("origin") || "",
+    destination: searchParams.get("destination") || "",
+    departure_date: searchParams.get("departure_date") || "",
+  };
+  const [draft, setDraft] = useState<FlightSearchParams>(initialState);
   const [appliedParams, setAppliedParams] =
-    useState<FlightSearchParams>(INITIAL_FORM_STATE);
+    useState<FlightSearchParams>(initialState);
 
   const { data, isLoading, isFetching, isError, error } =
     useSearchFlights(appliedParams);
@@ -45,11 +53,19 @@ export function FlightSearchPage() {
   const handleSearch = (event: FormEvent) => {
     event.preventDefault();
     setAppliedParams({ ...draft, page: 1 });
+    const nextUrlParams = new URLSearchParams();
+    if (draft.origin?.trim()) nextUrlParams.set("origin", draft.origin.trim());
+    if (draft.destination?.trim())
+      nextUrlParams.set("destination", draft.destination.trim());
+    if (draft.departure_date)
+      nextUrlParams.set("departure_date", draft.departure_date);
+    setSearchParams(nextUrlParams, { replace: true });
   };
 
   const handleReset = () => {
     setDraft(INITIAL_FORM_STATE);
     setAppliedParams(INITIAL_FORM_STATE);
+    setSearchParams({}, { replace: true });
   };
 
   const handleOrderingChange = (ordering: FlightOrdering) => {
@@ -71,7 +87,7 @@ export function FlightSearchPage() {
           Search Flights
         </h1>
         <p className="text-sm text-slate-600">
-          Browse scheduled routes, filter by price or airline, and inspect flight details.
+          Browse scheduled routes across upcoming dates, filter by price or airline, and inspect real-time AirLabs flight status.
         </p>
       </div>
 

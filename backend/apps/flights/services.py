@@ -1,6 +1,9 @@
 """Business logic services for flight management and real-time status synchronization."""
 
+from datetime import date, datetime, time, timedelta, timezone as dt_timezone
+from decimal import Decimal
 import logging
+import re
 from typing import Any
 
 from django.conf import settings
@@ -10,6 +13,7 @@ from django.db.models.deletion import ProtectedError
 from django.utils import timezone
 from rest_framework import status
 
+from .filters import LOCATION_ALIASES
 from .models import Flight
 from .providers import (
     AirLabsFlightStatusProvider,
@@ -22,8 +26,57 @@ logger = logging.getLogger(__name__)
 
 LIVE_STATUS_CACHE_PREFIX = "airbooking:flight_status:live"
 STALE_STATUS_CACHE_PREFIX = "airbooking:flight_status:stale"
+ROUTE_SYNC_CACHE_PREFIX = "airbooking:airlabs_route_sync"
 PROVIDER_HEALTH_CACHE_KEY = "airbooking:provider_health:airlabs"
 STALE_STATUS_CACHE_TTL_SECONDS = 86400  # 24 hours
+ROUTE_SYNC_COOLDOWN_SECONDS = 600  # 10 minutes
+
+IATA_3_RE = re.compile(r"^[A-Za-z]{3}$")
+
+AIRLINE_NAMES: dict[str, str] = {
+    "AI": "Air India",
+    "IX": "Air India Express",
+    "6E": "IndiGo",
+    "UK": "Vistara",
+    "SG": "SpiceJet",
+    "QP": "Akasa Air",
+    "EK": "Emirates",
+    "EY": "Etihad Airways",
+    "QR": "Qatar Airways",
+    "BA": "British Airways",
+    "LH": "Lufthansa",
+    "AF": "Air France",
+    "KL": "KLM Royal Dutch Airlines",
+    "SQ": "Singapore Airlines",
+    "JL": "Japan Airlines",
+    "QF": "Qantas",
+    "TK": "Turkish Airlines",
+    "UA": "United Airlines",
+    "DL": "Delta Air Lines",
+    "AA": "American Airlines",
+    "VS": "Virgin Atlantic",
+}
+
+AIRPORT_NAMES: dict[str, str] = {
+    "COK": "Cochin International Airport (Kochi)",
+    "DEL": "Indira Gandhi International Airport (Delhi)",
+    "BOM": "Chhatrapati Shivaji Maharaj International Airport (Mumbai)",
+    "BLR": "Kempegowda International Airport (Bengaluru)",
+    "MAA": "Chennai International Airport",
+    "CCU": "Netaji Subhas Chandra Bose International Airport (Kolkata)",
+    "HYD": "Rajiv Gandhi International Airport (Hyderabad)",
+    "TRV": "Thiruvananthapuram International Airport",
+    "DXB": "Dubai International Airport",
+    "AUH": "Zayed International Airport (Abu Dhabi)",
+    "DOH": "Hamad International Airport (Doha)",
+    "LHR": "London Heathrow Airport",
+    "LGW": "London Gatwick Airport",
+    "SIN": "Singapore Changi Airport",
+    "CDG": "Paris Charles de Gaulle Airport",
+    "FRA": "Frankfurt Airport",
+    "JFK": "John F. Kennedy International Airport (New York)",
+    "SFO": "San Francisco International Airport",
+}
 
 
 class FlightServiceError(Exception):
@@ -282,3 +335,397 @@ def get_flight_status(
                 return _build_db_cached_fallback(flight)
 
     return LocalDemoFlightStatusProvider().fetch_flight_status(flight).to_dict()
+
+
+def resolve_location_iata(raw_value: str) -> str:
+    """Resolve an IATA airport code or common city alias to a 3-letter IATA code."""
+    cleaned = (raw_value or "").strip()
+    if not cleaned:
+        return ""
+    if IATA_3_RE.match(cleaned):
+        return cleaned.upper()
+    terms = LOCATION_ALIASES.get(cleaned.lower(), ())
+    for term in reversed(terms):
+        if IATA_3_RE.match(term):
+            return term.upper()
+    return ""
+
+
+def _estimate_default_price(duration_minutes: int, fallback_price: Decimal) -> Decimal:
+    if duration_minutes <= 0:
+        return fallback_price
+    computed = max(Decimal("65.00"), Decimal(duration_minutes) * Decimal("0.85"))
+    return computed.quantize(Decimal("0.01"))
+
+
+def _project_flight_onto_dates(
+    *,
+    flight_number: str,
+    flight_iata: str,
+    airline: str,
+    airline_iata: str,
+    origin: str,
+    origin_iata: str,
+    destination: str,
+    destination_iata: str,
+    dep_time_of_day: time,
+    duration: timedelta,
+    ticket_price: Decimal,
+    total_seats: int,
+    departure_terminal: str = "",
+    arrival_terminal: str = "",
+    aircraft_icao: str = "",
+    target_dates: list[date],
+) -> int:
+    """Create missing future SCHEDULED flights for recurring daily route templates."""
+    created = 0
+    now = timezone.now()
+    for target_date in target_dates:
+        proj_dep = datetime.combine(target_date, dep_time_of_day, tzinfo=dt_timezone.utc)
+        if proj_dep <= now:
+            continue
+        proj_arr = proj_dep + duration
+        try:
+            with transaction.atomic():
+                _, was_created = Flight.objects.get_or_create(
+                    flight_number=flight_number[:20],
+                    departure_time=proj_dep,
+                    defaults={
+                        "airline": airline[:120],
+                        "airline_iata": airline_iata[:8],
+                        "flight_iata": flight_iata[:20],
+                        "origin": origin[:120],
+                        "origin_iata": origin_iata[:8],
+                        "destination": destination[:120],
+                        "destination_iata": destination_iata[:8],
+                        "arrival_time": proj_arr,
+                        "ticket_price": ticket_price,
+                        "total_seats": total_seats,
+                        "available_seats": total_seats,
+                        "flight_status": Flight.FlightStatus.SCHEDULED,
+                        "departure_terminal": departure_terminal[:20],
+                        "arrival_terminal": arrival_terminal[:20],
+                        "aircraft_icao": aircraft_icao[:20],
+                        "status_last_synced_at": None,
+                    },
+                )
+            if was_created:
+                created += 1
+        except IntegrityError:
+            continue
+    return created
+
+
+def import_flights_from_airlabs(
+    *,
+    origin_iata: str = "",
+    destination_iata: str = "",
+    airline_iata: str = "",
+    limit: int = 15,
+    default_price: Decimal | None = None,
+    default_seats: int = 180,
+    schedule_days_ahead: int = 0,
+    provider: AirLabsFlightStatusProvider | None = None,
+) -> dict[str, int]:
+    """
+    Fetch real flight schedules from AirLabs (/schedules) and upsert them into PostgreSQL.
+
+    When schedule_days_ahead > 0, primary operating flights from the fetched schedules
+    are also projected across upcoming dates as SCHEDULED bookable inventory.
+    Existing flights only receive safe schedule/status telemetry updates and never have
+    ticket_price, total_seats, available_seats, or bookings overwritten.
+    """
+    active_provider = provider or AirLabsFlightStatusProvider()
+    if not active_provider.is_enabled():
+        raise FlightServiceError(
+            detail="AirLabs API integration is disabled or missing an API key.",
+            code="AIRLABS_UNAVAILABLE",
+            http_status=status.HTTP_503_SERVICE_UNAVAILABLE,
+        )
+
+    try:
+        schedules = active_provider.fetch_schedules(
+            origin_iata=origin_iata,
+            destination_iata=destination_iata,
+            airline_iata=airline_iata,
+            limit=limit,
+        )
+    except ProviderError as exc:
+        record_provider_health(succeeded=False, error_message=exc.message)
+        raise FlightServiceError(
+            detail=exc.message,
+            code=exc.code,
+            http_status=status.HTTP_502_BAD_GATEWAY,
+        ) from exc
+
+    created_count = 0
+    updated_count = 0
+    skipped_count = 0
+    now = timezone.now()
+    projection_candidates: list[dict[str, Any]] = []
+
+    for item in schedules:
+        dep_time = item["departure_time"]
+        arr_time = item["arrival_time"]
+        dep_iata = item["origin_iata"]
+        arr_iata = item["destination_iata"]
+        if dep_time >= arr_time or dep_iata == arr_iata:
+            skipped_count += 1
+            continue
+
+        flight_number = item["flight_number"][:20]
+        airline_code = item["airline_iata"][:8]
+        airline_name = item["airline_name"] or AIRLINE_NAMES.get(airline_code, f"{airline_code} Airlines")
+        origin_name = AIRPORT_NAMES.get(dep_iata, f"{dep_iata} International Airport")
+        dest_name = AIRPORT_NAMES.get(arr_iata, f"{arr_iata} International Airport")
+        duration = arr_time - dep_time
+        duration_minutes = int(duration.total_seconds() // 60)
+        resolved_price = (
+            default_price
+            if default_price is not None
+            else _estimate_default_price(duration_minutes, Decimal("150.00"))
+        )
+
+        projection_candidates.append(
+            {
+                "is_codeshare": bool(item.get("is_codeshare")),
+                "flight_number": flight_number,
+                "flight_iata": item["flight_iata"][:20],
+                "airline": airline_name[:120],
+                "airline_iata": airline_code,
+                "origin": origin_name[:120],
+                "origin_iata": dep_iata[:8],
+                "destination": dest_name[:120],
+                "destination_iata": arr_iata[:8],
+                "dep_time_of_day": dep_time.astimezone(dt_timezone.utc).timetz().replace(tzinfo=None),
+                "duration": duration,
+                "ticket_price": resolved_price,
+                "total_seats": default_seats,
+                "departure_terminal": item["departure_terminal"][:20],
+                "arrival_terminal": item["arrival_terminal"][:20],
+                "aircraft_icao": item["aircraft_icao"][:20],
+            }
+        )
+
+        with transaction.atomic():
+            existing = (
+                Flight.objects.select_for_update()
+                .filter(flight_number=flight_number, departure_time=dep_time)
+                .first()
+            )
+            if existing is not None:
+                update_fields = ["status_last_synced_at", "updated_at"]
+                existing.status_last_synced_at = now
+                if item["status_mapped"] and item["flight_status"] != existing.flight_status:
+                    existing.flight_status = item["flight_status"]
+                    update_fields.append("flight_status")
+                for field_name in (
+                    "departure_terminal",
+                    "departure_gate",
+                    "arrival_terminal",
+                    "arrival_gate",
+                    "departure_delay_minutes",
+                    "arrival_delay_minutes",
+                    "aircraft_icao",
+                ):
+                    val = item[field_name]
+                    if val not in (None, ""):
+                        setattr(existing, field_name, val)
+                        update_fields.append(field_name)
+                existing.save(update_fields=update_fields)
+                updated_count += 1
+                continue
+
+            Flight.objects.create(
+                flight_number=flight_number,
+                airline=airline_name[:120],
+                airline_iata=airline_code,
+                flight_iata=item["flight_iata"][:20],
+                origin=origin_name[:120],
+                origin_iata=dep_iata[:8],
+                destination=dest_name[:120],
+                destination_iata=arr_iata[:8],
+                departure_time=dep_time,
+                arrival_time=arr_time,
+                ticket_price=resolved_price,
+                total_seats=default_seats,
+                available_seats=default_seats,
+                flight_status=item["flight_status"],
+                departure_terminal=item["departure_terminal"][:20],
+                departure_gate=item["departure_gate"][:20],
+                arrival_terminal=item["arrival_terminal"][:20],
+                arrival_gate=item["arrival_gate"][:20],
+                departure_delay_minutes=item["departure_delay_minutes"],
+                arrival_delay_minutes=item["arrival_delay_minutes"],
+                aircraft_icao=item["aircraft_icao"][:20],
+                status_last_synced_at=now,
+            )
+            created_count += 1
+
+    if schedule_days_ahead > 0 and projection_candidates:
+        primary_candidates = [c for c in projection_candidates if not c["is_codeshare"]]
+        selected = (primary_candidates or projection_candidates)[:4]
+        base_date = now.astimezone(dt_timezone.utc).date()
+        future_dates = [base_date + timedelta(days=offset) for offset in range(1, schedule_days_ahead + 1)]
+        for candidate in selected:
+            created_count += _project_flight_onto_dates(
+                flight_number=candidate["flight_number"],
+                flight_iata=candidate["flight_iata"],
+                airline=candidate["airline"],
+                airline_iata=candidate["airline_iata"],
+                origin=candidate["origin"],
+                origin_iata=candidate["origin_iata"],
+                destination=candidate["destination"],
+                destination_iata=candidate["destination_iata"],
+                dep_time_of_day=candidate["dep_time_of_day"],
+                duration=candidate["duration"],
+                ticket_price=candidate["ticket_price"],
+                total_seats=candidate["total_seats"],
+                departure_terminal=candidate["departure_terminal"],
+                arrival_terminal=candidate["arrival_terminal"],
+                aircraft_icao=candidate["aircraft_icao"],
+                target_dates=future_dates,
+            )
+
+    record_provider_health(
+        succeeded=True,
+        synced_increment=created_count + updated_count,
+    )
+    return {
+        "fetched": len(schedules),
+        "created": created_count,
+        "updated": updated_count,
+        "skipped": skipped_count,
+    }
+
+
+def _ensure_flights_for_target_date(
+    *,
+    target_date: date,
+    origin_iata: str = "",
+    destination_iata: str = "",
+    tz_offset: int | None = None,
+) -> None:
+    """Populate upcoming flights on a requested calendar date from existing operating routes."""
+    today = timezone.now().astimezone(dt_timezone.utc).date()
+    days_out = (target_date - today).days
+    if days_out < 0 or days_out > 365:
+        return
+
+    offset_minutes = max(-840, min(840, tz_offset)) if tz_offset is not None else 0
+    window_start = datetime.combine(target_date, time.min, tzinfo=dt_timezone.utc) + timedelta(
+        minutes=offset_minutes
+    )
+    window_end = window_start + timedelta(days=1)
+
+    existing_qs = Flight.objects.exclude(flight_status=Flight.FlightStatus.CANCELLED).filter(
+        departure_time__gte=window_start,
+        departure_time__lt=window_end,
+    )
+    if origin_iata:
+        existing_qs = existing_qs.filter(origin_iata=origin_iata)
+    if destination_iata:
+        existing_qs = existing_qs.filter(destination_iata=destination_iata)
+    if existing_qs.exists():
+        return
+
+    date_cooldown_key = f"{ROUTE_SYNC_CACHE_PREFIX}:date:{target_date.isoformat()}:{origin_iata}:{destination_iata}"
+    if _safe_cache_get(date_cooldown_key):
+        return
+    _safe_cache_set(date_cooldown_key, True, ROUTE_SYNC_COOLDOWN_SECONDS)
+
+    template_qs = Flight.objects.exclude(flight_status=Flight.FlightStatus.CANCELLED).order_by(
+        "-status_last_synced_at", "departure_time"
+    )
+    if origin_iata:
+        template_qs = template_qs.filter(origin_iata=origin_iata)
+    if destination_iata:
+        template_qs = template_qs.filter(destination_iata=destination_iata)
+
+    seen_flights: set[str] = set()
+    templates: list[Flight] = []
+    for candidate in template_qs[:60]:
+        if candidate.flight_number in seen_flights:
+            continue
+        seen_flights.add(candidate.flight_number)
+        templates.append(candidate)
+        if len(templates) >= 10:
+            break
+
+    candidate_dates = sorted(
+        {
+            d
+            for d in (
+                target_date - timedelta(days=1),
+                target_date,
+                target_date + timedelta(days=1),
+            )
+            if d >= today
+        }
+    )
+    for tpl in templates:
+        dep_utc = tpl.departure_time.astimezone(dt_timezone.utc)
+        _project_flight_onto_dates(
+            flight_number=tpl.flight_number,
+            flight_iata=tpl.flight_iata,
+            airline=tpl.airline,
+            airline_iata=tpl.airline_iata,
+            origin=tpl.origin,
+            origin_iata=tpl.origin_iata,
+            destination=tpl.destination,
+            destination_iata=tpl.destination_iata,
+            dep_time_of_day=dep_utc.timetz().replace(tzinfo=None),
+            duration=tpl.arrival_time - tpl.departure_time,
+            ticket_price=tpl.ticket_price,
+            total_seats=tpl.total_seats,
+            departure_terminal=tpl.departure_terminal,
+            arrival_terminal=tpl.arrival_terminal,
+            aircraft_icao=tpl.aircraft_icao,
+            target_dates=candidate_dates,
+        )
+
+
+def maybe_sync_route_from_airlabs(
+    *,
+    origin: str = "",
+    destination: str = "",
+    departure_date: date | None = None,
+    tz_offset: int | None = None,
+) -> None:
+    """
+    Fetch live route schedules from AirLabs on search and project recurring future schedules.
+
+    Throttled per route via Redis cooldown cache and non-blocking on provider failures.
+    """
+    if not is_airlabs_enabled():
+        return
+
+    origin_iata = resolve_location_iata(origin)
+    destination_iata = resolve_location_iata(destination)
+
+    if origin_iata and destination_iata and origin_iata != destination_iata:
+        cooldown_key = f"{ROUTE_SYNC_CACHE_PREFIX}:{origin_iata}:{destination_iata}"
+        if not _safe_cache_get(cooldown_key):
+            _safe_cache_set(cooldown_key, True, ROUTE_SYNC_COOLDOWN_SECONDS)
+            try:
+                import_flights_from_airlabs(
+                    origin_iata=origin_iata,
+                    destination_iata=destination_iata,
+                    limit=12,
+                    schedule_days_ahead=30,
+                )
+            except FlightServiceError as exc:
+                logger.warning(
+                    "AirLabs route auto-sync skipped for %s->%s (%s).",
+                    origin_iata,
+                    destination_iata,
+                    exc.code,
+                )
+
+    if departure_date is not None:
+        _ensure_flights_for_target_date(
+            target_date=departure_date,
+            origin_iata=origin_iata,
+            destination_iata=destination_iata,
+            tz_offset=tz_offset,
+        )
