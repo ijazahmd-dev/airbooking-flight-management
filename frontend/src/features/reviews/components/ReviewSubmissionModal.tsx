@@ -110,8 +110,8 @@ export function ReviewSubmissionModal({
       aria-modal="true"
       aria-labelledby="review-modal-title"
     >
-      <div className="w-full max-w-lg rounded-2xl border border-[#E6EDF1] bg-white shadow-2xl">
-        <div className="flex items-start justify-between border-b border-[#E6EDF1] px-6 py-5">
+      <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-[#E6EDF1] bg-white shadow-2xl">
+        <div className="flex items-start justify-between gap-3 border-b border-[#E6EDF1] px-4 py-4 sm:px-6 sm:py-5">
           <div>
             <div className="inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-[#5E717D]">
               <MessageSquareQuote className="h-3.5 w-3.5" />
@@ -142,7 +142,7 @@ export function ReviewSubmissionModal({
           </button>
         </div>
 
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-5 px-6 py-5">
+        <form onSubmit={handleSubmit(onSubmit)} className="space-y-5 px-4 py-4 sm:px-6 sm:py-5">
           <div>
             <label className="block text-xs font-semibold uppercase tracking-[0.14em] text-[#5E717D]">
               Overall Flight Rating
@@ -190,11 +190,11 @@ export function ReviewSubmissionModal({
             )}
           </div>
 
-          <div className="flex items-center justify-end gap-3 border-t border-[#E6EDF1] pt-4">
+          <div className="flex flex-col-reverse gap-3 border-t border-[#E6EDF1] pt-4 sm:flex-row sm:items-center sm:justify-end">
             <Button
               type="button"
               variant="secondary"
-              className="rounded-full px-5"
+              className="w-full rounded-full px-5 sm:w-auto"
               onClick={onClose}
               disabled={isPending}
             >
@@ -203,7 +203,7 @@ export function ReviewSubmissionModal({
             <Button
               type="submit"
               variant="primary"
-              className="rounded-full px-6"
+              className="w-full rounded-full px-6 sm:w-auto"
               isLoading={isPending}
             >
               {isEditing ? "Save Changes" : "Submit Review"}

@@ -75,7 +75,7 @@ export function UserDashboardPage() {
     <div className="mx-auto max-w-6xl space-y-6">
       {/* Editorial Greeting Banner */}
       <section className="overflow-hidden rounded-3xl border border-[#D5E0E6] bg-white shadow-xs">
-        <div className="flex flex-wrap items-center justify-between gap-6 bg-gradient-to-r from-[#F8FAFB] via-white to-[#F4F7F9] px-6 py-7 sm:px-8">
+        <div className="flex flex-wrap items-center justify-between gap-6 bg-gradient-to-r from-[#F8FAFB] via-white to-[#F4F7F9] px-5 py-6 sm:px-8 sm:py-7">
           <div className="space-y-2">
             <div className="flex flex-wrap items-center gap-2">
               <span className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#5C7A8C]">
@@ -194,7 +194,7 @@ export function UserDashboardPage() {
 
       {/* Main Two-Column Content */}
       <div className="grid gap-6 lg:grid-cols-3 lg:items-start">
-        <div className="space-y-6 lg:col-span-2">
+        <div className="min-w-0 space-y-6 lg:col-span-2">
           {/* Featured Next Journey OR Quick Route Planner */}
           {bookingsLoading ? (
             <div className="h-48 animate-pulse rounded-2xl border border-[#D5E0E6] bg-white/80" />
@@ -214,7 +214,7 @@ export function UserDashboardPage() {
 
               <div className="space-y-5 p-6">
                 <div className="grid gap-4 rounded-2xl border border-[#E6EDF1] bg-[#FAFBFB] p-4 sm:grid-cols-3 sm:items-center">
-                  <div>
+                  <div className="min-w-0">
                     <p className="text-[10px] font-semibold uppercase tracking-wider text-[#5C7A8C]">
                       Origin
                     </p>
@@ -250,7 +250,7 @@ export function UserDashboardPage() {
                     </span>
                   </div>
 
-                  <div className="sm:text-right">
+                  <div className="min-w-0 sm:text-right">
                     <p className="text-[10px] font-semibold uppercase tracking-wider text-[#5C7A8C]">
                       Destination
                     </p>
@@ -336,7 +336,7 @@ export function UserDashboardPage() {
 
           {/* Recent Activity Feed */}
           <section className="overflow-hidden rounded-2xl border border-[#D5E0E6] bg-white shadow-xs">
-            <div className="flex items-center justify-between border-b border-[#E6EDF1] bg-[#F8FAFB] px-6 py-4">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E6EDF1] bg-[#F8FAFB] px-4 py-4 sm:px-6">
               <div>
                 <h2 className="text-base font-semibold text-[#1E2C35]">
                   Recent Reservations
@@ -363,7 +363,7 @@ export function UserDashboardPage() {
                 {stats.recentTrips.map((trip) => (
                   <li
                     key={trip.id}
-                    className="flex flex-wrap items-center justify-between gap-3 px-6 py-4 transition hover:bg-[#FAFBFB]"
+                    className="flex flex-wrap items-center justify-between gap-3 px-4 py-4 transition hover:bg-[#FAFBFB] sm:px-6"
                   >
                     <div className="space-y-1">
                       <div className="flex flex-wrap items-center gap-2">
@@ -399,24 +399,24 @@ export function UserDashboardPage() {
         </div>
 
         {/* Right Sidebar: Account Security & Shortcuts */}
-        <aside className="space-y-5">
+        <aside className="min-w-0 space-y-5">
           <section className="overflow-hidden rounded-2xl border border-[#D5E0E6] bg-white shadow-xs">
-            <div className="border-b border-[#E6EDF1] bg-[#F8FAFB] px-6 py-4">
+            <div className="border-b border-[#E6EDF1] bg-[#F8FAFB] px-4 py-4 sm:px-6">
               <div className="flex items-center gap-2 text-[#1E2C35]">
                 <CheckCircle2 className="h-4 w-4 text-emerald-600" />
                 <h2 className="text-sm font-semibold">Account &amp; Session</h2>
               </div>
             </div>
 
-            <div className="space-y-4 p-6 text-xs">
+            <div className="space-y-4 p-4 text-xs sm:p-6">
               <div>
                 <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[#5C7A8C]">
                   Signed In As
                 </p>
-                <p className="mt-1 font-medium text-[#1E2C35]">{user.email}</p>
+                <p className="mt-1 break-all font-medium text-[#1E2C35]">{user.email}</p>
               </div>
 
-              <div className="grid grid-cols-2 gap-3 border-t border-[#E6EDF1] pt-3">
+              <div className="grid grid-cols-1 gap-3 border-t border-[#E6EDF1] pt-3 sm:grid-cols-2">
                 <div>
                   <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[#5C7A8C]">
                     Member Since

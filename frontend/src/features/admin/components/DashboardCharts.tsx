@@ -34,7 +34,7 @@ export function BookingTrendsChart({
 
   return (
     <section className="overflow-hidden rounded-2xl border border-[#D5E0E6] bg-white shadow-xs">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E6EDF1] bg-[#F8FAFB] px-6 py-4">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E6EDF1] bg-[#F8FAFB] px-4 py-4 sm:px-6">
         <div>
           <h2 className="text-base font-semibold text-[#1E2C35]">
             Booking Trends (Last {days} Days)
@@ -55,7 +55,7 @@ export function BookingTrendsChart({
         </div>
       </div>
 
-      <div className="p-6">
+      <div className="p-4 sm:p-6">
         {totalBookingsInWindow === 0 ? (
           <div className="flex h-48 flex-col items-center justify-center gap-2 text-center">
             <div className="flex h-11 w-11 items-center justify-center rounded-2xl border border-[#D5E0E6] bg-[#FAFBFB] text-[#7C9BAE]">
@@ -131,12 +131,12 @@ export function StatusDistributionCard({
 
   return (
     <section className="overflow-hidden rounded-2xl border border-[#D5E0E6] bg-white shadow-xs">
-      <div className="border-b border-[#E6EDF1] bg-[#F8FAFB] px-6 py-4">
+      <div className="border-b border-[#E6EDF1] bg-[#F8FAFB] px-4 py-4 sm:px-6">
         <h2 className="text-base font-semibold text-[#1E2C35]">{title}</h2>
         <p className="mt-0.5 text-xs text-[#5E717D]">{subtitle}</p>
       </div>
 
-      <div className="p-6">
+      <div className="p-4 sm:p-6">
         {total === 0 ? (
           <p className="py-8 text-center text-xs text-[#6E808C]">
             No records available yet.
@@ -150,7 +150,7 @@ export function StatusDistributionCard({
                 DISTRIBUTION_COLORS[item.status] || "bg-[#5C7A8C]";
               return (
                 <div key={item.status} className="space-y-1.5">
-                  <div className="flex items-center justify-between text-xs">
+                  <div className="flex flex-wrap items-center justify-between gap-1 text-xs">
                     <span className="font-medium text-[#334856]">
                       {item.label}
                     </span>
@@ -182,7 +182,7 @@ export function TopRoutesCard({ routes }: { routes: TopRouteItem[] }) {
 
   return (
     <section className="overflow-hidden rounded-2xl border border-[#D5E0E6] bg-white shadow-xs">
-      <div className="border-b border-[#E6EDF1] bg-[#F8FAFB] px-6 py-4">
+      <div className="border-b border-[#E6EDF1] bg-[#F8FAFB] px-4 py-4 sm:px-6">
         <h2 className="text-base font-semibold text-[#1E2C35]">
           Top Routes by Booking Volume
         </h2>
@@ -191,7 +191,7 @@ export function TopRoutesCard({ routes }: { routes: TopRouteItem[] }) {
         </p>
       </div>
 
-      <div className="p-6">
+      <div className="p-4 sm:p-6">
         {routes.length === 0 ? (
           <div className="flex h-48 flex-col items-center justify-center gap-2 text-center">
             <div className="flex h-11 w-11 items-center justify-center rounded-2xl border border-[#D5E0E6] bg-[#FAFBFB] text-[#7C9BAE]">

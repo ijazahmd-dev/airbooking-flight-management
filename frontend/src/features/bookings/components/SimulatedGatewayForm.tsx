@@ -277,7 +277,7 @@ export function SimulatedGatewayForm({
 
   return (
     <section className="overflow-hidden rounded-2xl border border-[#D5E0E6] bg-white shadow-xs">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E6EDF1] bg-[#F8FAFB] px-6 py-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E6EDF1] bg-[#F8FAFB] px-4 py-4 sm:px-6">
         <div>
           <h2 className="text-base font-semibold text-[#1E2C35]">
             Payment Method &amp; Gateway Details
@@ -292,7 +292,7 @@ export function SimulatedGatewayForm({
         </span>
       </div>
 
-      <form onSubmit={handleSubmit} className="space-y-6 p-6" noValidate>
+      <form onSubmit={handleSubmit} className="space-y-6 p-4 sm:p-6" noValidate>
         {/* Method Tabs */}
         <div
           role="radiogroup"
@@ -339,7 +339,7 @@ export function SimulatedGatewayForm({
 
         {/* Dynamic Method Panels */}
         {selectedMethod === "CARD" && (
-          <div className="space-y-5 rounded-2xl border border-[#E6EDF1] bg-[#FAFBFB] p-5">
+          <div className="space-y-5 rounded-2xl border border-[#E6EDF1] bg-[#FAFBFB] p-4 sm:p-5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="text-xs font-semibold uppercase tracking-[0.14em] text-[#506573]">
                 Card Information
@@ -365,10 +365,10 @@ export function SimulatedGatewayForm({
               </div>
             </div>
 
-            <div className="grid gap-6 md:grid-cols-5 md:items-start">
+            <div className="grid gap-6 lg:grid-cols-5 lg:items-start">
               {/* Live Interactive Card Preview */}
-              <div className="md:col-span-2">
-                <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#1E2C35] via-[#2C404D] to-[#435F70] p-5 text-white shadow-sm">
+              <div className="min-w-0 lg:col-span-2">
+                <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#1E2C35] via-[#2C404D] to-[#435F70] p-4 text-white shadow-sm sm:p-5">
                   <div
                     className="pointer-events-none absolute -right-8 -top-10 h-32 w-32 rounded-full bg-white/5"
                     aria-hidden="true"
@@ -380,7 +380,7 @@ export function SimulatedGatewayForm({
                     </span>
                   </div>
 
-                  <p className="mt-6 font-mono text-base tracking-[0.16em] text-white/95">
+                  <p className="mt-6 whitespace-nowrap font-mono text-sm tracking-[0.08em] text-white/95 sm:text-base lg:text-xs xl:text-sm xl:tracking-[0.12em]">
                     {maskedPreviewDigits}
                   </p>
 
@@ -409,7 +409,7 @@ export function SimulatedGatewayForm({
               </div>
 
               {/* Card Form Fields */}
-              <div className="space-y-4 md:col-span-3">
+              <div className="min-w-0 space-y-4 lg:col-span-3">
                 <div>
                   <label
                     htmlFor="card-number-input"
@@ -474,7 +474,7 @@ export function SimulatedGatewayForm({
                   )}
                 </div>
 
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <div>
                     <label
                       htmlFor="card-expiry-input"
@@ -551,7 +551,7 @@ export function SimulatedGatewayForm({
                   </div>
                 </div>
 
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <div>
                     <label
                       htmlFor="billing-country-select"
@@ -623,7 +623,7 @@ export function SimulatedGatewayForm({
         )}
 
         {selectedMethod === "UPI" && (
-          <div className="space-y-4 rounded-2xl border border-[#E6EDF1] bg-[#FAFBFB] p-5">
+          <div className="space-y-4 rounded-2xl border border-[#E6EDF1] bg-[#FAFBFB] p-4 sm:p-5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="text-xs font-semibold uppercase tracking-[0.14em] text-[#506573]">
                 Instant UPI Settlement
@@ -670,7 +670,7 @@ export function SimulatedGatewayForm({
                 >
                   Enter UPI ID (VPA)
                 </label>
-                <div className="flex flex-wrap gap-2">
+                <div className="flex flex-col gap-2 sm:flex-row">
                   <input
                     id="upi-vpa-input"
                     type="text"
@@ -684,13 +684,13 @@ export function SimulatedGatewayForm({
                         setFormErrors((prev) => ({ ...prev, upiId: "" }));
                       }
                     }}
-                    className="min-w-[220px] flex-1 rounded-xl border border-[#D5E0E6] bg-white px-3.5 py-2.5 text-sm text-[#1E2C35] placeholder:text-[#9AAAB5] focus:border-[#5C7A8C] focus:outline-none focus:ring-2 focus:ring-[#D5E0E6]"
+                    className="w-full flex-1 rounded-xl border border-[#D5E0E6] bg-white px-3.5 py-2.5 text-sm text-[#1E2C35] placeholder:text-[#9AAAB5] focus:border-[#5C7A8C] focus:outline-none focus:ring-2 focus:ring-[#D5E0E6]"
                   />
                   <button
                     type="button"
                     disabled={busy}
                     onClick={handleVerifyVpa}
-                    className="rounded-xl border border-[#D5E0E6] bg-white px-4 py-2.5 text-xs font-semibold text-[#334856] transition hover:bg-[#EEF2F4]"
+                    className="w-full shrink-0 rounded-xl border border-[#D5E0E6] bg-white px-4 py-2.5 text-xs font-semibold text-[#334856] transition hover:bg-[#EEF2F4] sm:w-auto"
                   >
                     Verify VPA
                   </button>
@@ -740,7 +740,7 @@ export function SimulatedGatewayForm({
                   </p>
                   <p>
                     Merchant VPA:{" "}
-                    <span className="font-mono text-[#1E2C35]">
+                    <span className="break-all font-mono text-[#1E2C35]">
                       airbooking.reserve@okhdfcbank
                     </span>
                   </p>
@@ -944,11 +944,11 @@ export function SimulatedGatewayForm({
           </span>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#E6EDF1] pt-5">
+        <div className="flex flex-col-reverse gap-3 border-t border-[#E6EDF1] pt-5 sm:flex-row sm:items-center sm:justify-between">
           <Button
             type="button"
             variant="secondary"
-            className="rounded-full px-5"
+            className="w-full rounded-full px-5 sm:w-auto"
             disabled={busy}
             isLoading={isCancelling}
             onClick={onCancelReservation}

@@ -25,7 +25,7 @@ export function RejectedAccountPage() {
             {email ? (
               <>
                 The registration request for{" "}
-                <span className="font-semibold text-[#1E2C35]">{email}</span>{" "}
+                <span className="break-all font-semibold text-[#1E2C35]">{email}</span>{" "}
                 was not approved.
               </>
             ) : (

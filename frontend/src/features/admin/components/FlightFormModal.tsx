@@ -249,7 +249,7 @@ export function FlightFormModal({
 
         <form
           onSubmit={handleSubmit(handleFormSubmit)}
-          className="space-y-6 p-6"
+          className="space-y-6 p-4 sm:p-6"
           noValidate
         >
           {/* Section 1: Carrier & Identifiers */}
@@ -435,7 +435,7 @@ export function FlightFormModal({
               </div>
             </div>
 
-            <div className="grid gap-4 sm:grid-cols-4">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
               <div className="space-y-1">
                 <label className="block text-xs font-medium text-[#4D616E]">
                   Price (USD)
@@ -516,18 +516,18 @@ export function FlightFormModal({
             </div>
           </div>
 
-          <div className="flex justify-end gap-2.5 border-t border-[#E6EDF1] pt-5">
+          <div className="flex flex-col-reverse gap-2.5 border-t border-[#E6EDF1] pt-5 sm:flex-row sm:justify-end">
             <Button
               type="button"
               variant="secondary"
-              className="rounded-full px-5"
+              className="w-full rounded-full px-5 sm:w-auto"
               onClick={onClose}
             >
               Cancel
             </Button>
             <Button
               type="submit"
-              className="rounded-full px-6"
+              className="w-full rounded-full px-6 sm:w-auto"
               isLoading={isSubmitting}
             >
               {editingFlight ? "Save Changes" : "Create Flight"}

@@ -52,7 +52,7 @@ export function BookingCard({ booking, onRequestCancel }: BookingCardProps) {
   return (
     <article className="overflow-hidden rounded-2xl border border-[#D5E0E6] bg-white shadow-xs transition hover:border-[#B7CCD8] hover:shadow-sm">
       {/* Architectural Top Meta Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E6EDF1] bg-[#F8FAFB] px-5 py-3.5 sm:px-6">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E6EDF1] bg-[#F8FAFB] px-4 py-3.5 sm:px-6">
         <div className="flex flex-wrap items-center gap-2">
           <span className="rounded-lg border border-[#D5E0E6] bg-white px-2.5 py-0.5 font-mono text-xs font-bold text-[#1E2C35]">
             {booking.booking_reference}
@@ -137,8 +137,8 @@ export function BookingCard({ booking, onRequestCancel }: BookingCardProps) {
         </div>
       )}
 
-      <div className="flex flex-col gap-5 p-5 sm:p-6 lg:flex-row lg:items-center lg:justify-between">
-        <div className="space-y-4 lg:flex-1">
+      <div className="flex flex-col gap-5 p-4 sm:p-6 lg:flex-row lg:items-center lg:justify-between">
+        <div className="min-w-0 space-y-4 lg:flex-1">
           <div className="flex flex-wrap items-center gap-2.5">
             <div className="flex h-8 w-8 items-center justify-center rounded-xl border border-[#D5E0E6] bg-[#F8FAFB] text-xs font-bold tracking-wider text-[#334856]">
               {booking.flight.airline_iata || "AB"}
@@ -154,7 +154,7 @@ export function BookingCard({ booking, onRequestCancel }: BookingCardProps) {
           </div>
 
           <div className="grid gap-4 rounded-2xl border border-[#E6EDF1] bg-[#FAFBFB] p-4 sm:grid-cols-3 sm:items-center">
-            <div>
+            <div className="min-w-0">
               <p className="text-[10px] font-semibold uppercase tracking-wider text-[#5C7A8C]">
                 Departure
               </p>
@@ -188,7 +188,7 @@ export function BookingCard({ booking, onRequestCancel }: BookingCardProps) {
               </span>
             </div>
 
-            <div className="sm:text-right">
+            <div className="min-w-0 sm:text-right">
               <p className="text-[10px] font-semibold uppercase tracking-wider text-[#5C7A8C]">
                 Arrival
               </p>
@@ -220,7 +220,7 @@ export function BookingCard({ booking, onRequestCancel }: BookingCardProps) {
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center justify-end gap-2">
+          <div className="flex flex-wrap items-center justify-start gap-2 sm:justify-end">
             <Link
               to={`/my-trips/${booking.id}`}
               className="inline-flex items-center gap-1 rounded-full border border-[#D5E0E6] bg-white px-3.5 py-1.5 text-xs font-medium text-[#334856] transition hover:bg-[#EEF2F4]"

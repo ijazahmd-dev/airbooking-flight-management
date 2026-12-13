@@ -183,7 +183,7 @@ export function FlightDetailsPage() {
                 )}
               </div>
 
-              <h1 className="font-serif-display text-3xl font-semibold tracking-tight text-white sm:text-4xl">
+              <h1 className="font-serif-display text-2xl font-semibold tracking-tight text-white sm:text-4xl">
                 {flight.airline}
                 {flight.airline_iata ? ` (${flight.airline_iata})` : ""}
               </h1>
@@ -207,8 +207,8 @@ export function FlightDetailsPage() {
         </div>
 
         {/* Route Timeline */}
-        <div className="grid gap-6 p-6 sm:grid-cols-3 sm:items-center sm:p-8">
-          <div className="rounded-2xl border border-[#C6D8E3] bg-[#F3F8FB] p-4">
+        <div className="grid gap-5 p-4 sm:grid-cols-3 sm:items-center sm:gap-6 sm:p-8">
+          <div className="min-w-0 rounded-2xl border border-[#C6D8E3] bg-[#F3F8FB] p-4">
             <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#4A6B7E]">
               Departure
             </p>
@@ -242,7 +242,7 @@ export function FlightDetailsPage() {
             </span>
           </div>
 
-          <div className="rounded-2xl border border-[#C6D8E3] bg-[#F3F8FB] p-4 sm:text-right">
+          <div className="min-w-0 rounded-2xl border border-[#C6D8E3] bg-[#F3F8FB] p-4 sm:text-right">
             <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#4A6B7E]">
               Arrival
             </p>
@@ -311,7 +311,7 @@ export function FlightDetailsPage() {
 
       {/* Two-Column Lower Section: Live Telemetry + Guidance | Sticky Reservation Card */}
       <div className="grid gap-7 lg:grid-cols-12 lg:items-start">
-        <div className="space-y-7 lg:col-span-8">
+        <div className="min-w-0 space-y-7 lg:col-span-8">
           <FlightStatusPanel flightId={flight.id} />
 
           {/* Passenger & Fare Policies */}
@@ -380,7 +380,7 @@ export function FlightDetailsPage() {
         </div>
 
         {/* Right Sticky Booking Action Sidebar */}
-        <aside className="lg:col-span-4 lg:sticky lg:top-24">
+        <aside className="min-w-0 lg:sticky lg:top-24 lg:col-span-4">
           {isBookable ? (
             <div className="overflow-hidden rounded-3xl border border-[#6F90A4] bg-gradient-to-br from-[#6D90A4] via-[#56788C] to-[#3E5C6E] p-6 text-white shadow-xl shadow-[#385364]/20">
               <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#DCEBF2]">

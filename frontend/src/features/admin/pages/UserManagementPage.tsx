@@ -97,8 +97,8 @@ export function UserManagementPage() {
 
       {/* Filter Bar */}
       <section className="rounded-2xl border border-[#D5E0E6] bg-white p-4 shadow-xs sm:p-5">
-        <div className="grid gap-3.5 sm:grid-cols-3 lg:grid-cols-4 lg:items-end">
-          <div className="space-y-1.5 lg:col-span-2">
+        <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-4 lg:items-end">
+          <div className="space-y-1.5 sm:col-span-2">
             <label
               htmlFor="admin-users-search"
               className="block text-[10px] font-semibold uppercase tracking-[0.14em] text-[#5C7A8C]"
@@ -210,7 +210,87 @@ export function UserManagementPage() {
           </div>
         ) : (
           <>
-            <div className="overflow-x-auto">
+            <div className="divide-y divide-[#E6EDF1] md:hidden">
+              {data.results.map((account) => {
+                const isPendingUser =
+                  account.approval_status === "PENDING" &&
+                  account.role !== "ADMIN" &&
+                  account.is_active;
+                const initials =
+                  `${account.first_name?.[0] ?? ""}${account.last_name?.[0] ?? ""}`.toUpperCase() ||
+                  "U";
+
+                return (
+                  <div key={account.id} className="space-y-3 p-4 text-xs">
+                    <div className="flex flex-wrap items-start justify-between gap-2">
+                      <div className="flex min-w-0 items-center gap-2.5">
+                        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#EEF2F4] text-xs font-semibold text-[#334856]">
+                          {initials}
+                        </span>
+                        <div className="min-w-0">
+                          <p className="truncate text-sm font-semibold text-[#1E2C35]">
+                            {account.first_name} {account.last_name}
+                          </p>
+                          <p className="break-all text-[#506573]">
+                            {account.email}
+                          </p>
+                        </div>
+                      </div>
+                      <RoleBadge role={account.role} />
+                    </div>
+
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <ApprovalStatusBadge status={account.approval_status} />
+                        <span
+                          className={`inline-flex items-center gap-1 font-medium ${
+                            account.is_active ? "text-emerald-700" : "text-[#6E808C]"
+                          }`}
+                        >
+                          <span
+                            className={`h-1.5 w-1.5 rounded-full ${
+                              account.is_active ? "bg-emerald-600" : "bg-[#9CB5C4]"
+                            }`}
+                          />
+                          {account.is_active ? "Active" : "Inactive"}
+                        </span>
+                      </div>
+                      <span className="text-[#6E808C]">
+                        Joined {formatDateShort(account.date_joined)}
+                      </span>
+                    </div>
+
+                    {isPendingUser && (
+                      <div className="flex flex-wrap gap-2 border-t border-[#F0F4F6] pt-2.5">
+                        <Button
+                          size="sm"
+                          className="flex-1 rounded-full px-3.5"
+                          onClick={() =>
+                            setDecision({ user: account, action: "approve" })
+                          }
+                        >
+                          <Check className="h-3.5 w-3.5" />
+                          Approve
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="danger"
+                          className="flex-1 rounded-full px-3.5"
+                          onClick={() =>
+                            setDecision({ user: account, action: "reject" })
+                          }
+                        >
+                          <X className="h-3.5 w-3.5" />
+                          Reject
+                        </Button>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+
+            <div className="hidden overflow-x-auto md:block">
               <table className="min-w-full divide-y divide-[#E6EDF1] text-left text-sm">
                 <thead className="bg-[#F8FAFB] text-[10px] font-semibold uppercase tracking-[0.14em] text-[#5C7A8C]">
                   <tr>
@@ -317,7 +397,7 @@ export function UserManagementPage() {
             </div>
 
             {data.count > 10 && (
-              <div className="flex items-center justify-between border-t border-[#E6EDF1] bg-[#F8FAFB] px-6 py-3.5 text-xs text-[#5E717D]">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#E6EDF1] bg-[#F8FAFB] px-4 py-3.5 text-xs text-[#5E717D] sm:px-6">
                 <span>
                   Page <span className="font-semibold text-[#1E2C35]">{page}</span>{" "}
                   of{" "}

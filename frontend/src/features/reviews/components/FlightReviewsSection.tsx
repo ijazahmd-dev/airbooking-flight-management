@@ -45,7 +45,7 @@ export function FlightReviewsSection({
   const totalPages = reviewsData ? Math.max(1, Math.ceil(reviewsData.count / 10)) : 1;
 
   return (
-    <section className="rounded-2xl border border-[#E6EDF1] bg-white p-6 shadow-xs">
+    <section className="rounded-2xl border border-[#E6EDF1] bg-white p-4 shadow-xs sm:p-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#5E717D]">
@@ -78,7 +78,7 @@ export function FlightReviewsSection({
         <Button
           type="button"
           variant="secondary"
-          className="rounded-full px-5"
+          className="w-full rounded-full px-5 sm:w-auto"
           aria-expanded={isExpanded}
           onClick={() => setIsExpanded((prev) => !prev)}
         >
@@ -220,7 +220,7 @@ export function FlightReviewsSection({
               ))}
 
               {reviewsData.count > 10 && (
-                <div className="flex items-center justify-between border-t border-[#E6EDF1] pt-4 text-xs text-[#5E717D]">
+                <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#E6EDF1] pt-4 text-xs text-[#5E717D]">
                   <span>
                     Page <strong className="text-[#1E2C35]">{page}</strong> of{" "}
                     <strong className="text-[#1E2C35]">{totalPages}</strong> (

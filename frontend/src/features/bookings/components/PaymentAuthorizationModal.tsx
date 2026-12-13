@@ -82,9 +82,9 @@ export function PaymentAuthorizationModal({
       aria-labelledby="payment-auth-title"
       className="fixed inset-0 z-50 flex items-center justify-center bg-[#1E2C35]/60 p-4 backdrop-blur-xs"
     >
-      <div className="w-full max-w-sm overflow-hidden rounded-3xl border border-[#D5E0E6] bg-white shadow-xl">
+      <div className="max-h-[90vh] w-full max-w-sm overflow-y-auto rounded-3xl border border-[#D5E0E6] bg-white shadow-xl">
         {/* Top Merchant Summary Bar */}
-        <div className="flex items-center justify-between border-b border-[#E6EDF1] bg-[#F8FAFB] px-6 py-4 text-xs">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E6EDF1] bg-[#F8FAFB] px-4 py-4 text-xs sm:px-6">
           <div>
             <p className="font-semibold text-[#1E2C35]">AirBooking Checkout</p>
             <p className="text-[11px] text-[#6E808C]">
@@ -143,9 +143,9 @@ export function PaymentAuthorizationModal({
             {copy.subtitle}
           </p>
 
-          <div className="mt-5 flex w-full items-center justify-between rounded-xl border border-[#E6EDF1] bg-[#FAFBFB] px-4 py-2.5 text-xs">
-            <span className="text-[#6E808C]">Paying with</span>
-            <span className="font-semibold text-[#1E2C35]">
+          <div className="mt-5 flex w-full items-center justify-between gap-3 rounded-xl border border-[#E6EDF1] bg-[#FAFBFB] px-4 py-2.5 text-xs">
+            <span className="shrink-0 text-[#6E808C]">Paying with</span>
+            <span className="min-w-0 truncate font-semibold text-[#1E2C35]">
               {instrumentLabel}
             </span>
           </div>

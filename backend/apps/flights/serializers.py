@@ -233,122 +233,6 @@ class AdminFlightWriteSerializer(serializers.ModelSerializer):
         return attrs
 
 
-class FlightStatusQuerySerializer(serializers.Serializer):
-    """Query parameter validation for live flight status lookup."""
-
-    refresh = serializers.BooleanField(required=False, default=False)
-
-
-class FlightStatusResponseSerializer(serializers.Serializer):
-    """Normalized flight status response combining schedule, telemetry, and data source."""
-
-    flight_id = serializers.UUIDField()
-    flight_number = serializers.CharField()
-    flight_iata = serializers.CharField()
-    airline = serializers.CharField()
-    airline_iata = serializers.CharField()
-    origin = serializers.CharField()
-    origin_iata = serializers.CharField()
-    destination = serializers.CharField()
-    destination_iata = serializers.CharField()
-    scheduled_departure = serializers.DateTimeField()
-    estimated_departure = serializers.DateTimeField(allow_null=True)
-    actual_departure = serializers.DateTimeField(allow_null=True)
-    scheduled_arrival = serializers.DateTimeField()
-    estimated_arrival = serializers.DateTimeField(allow_null=True)
-    actual_arrival = serializers.DateTimeField(allow_null=True)
-    departure_delay_minutes = serializers.IntegerField(allow_null=True)
-    arrival_delay_minutes = serializers.IntegerField(allow_null=True)
-    departure_terminal = serializers.CharField(allow_null=True)
-    departure_gate = serializers.CharField(allow_null=True)
-    arrival_terminal = serializers.CharField(allow_null=True)
-    arrival_gate = serializers.CharField(allow_null=True)
-    aircraft_icao = serializers.CharField(allow_null=True)
-    normalized_status = serializers.ChoiceField(choices=Flight.FlightStatus.choices)
-    status_mapped = serializers.BooleanField()
-    provider_raw_status = serializers.CharField(allow_null=True)
-    data_source = serializers.ChoiceField(choices=["LIVE", "CACHED", "DEMO"])
-    is_stale = serializers.BooleanField()
-    last_updated = serializers.DateTimeField()
-
-
-class AdminAirLabsImportSerializer(serializers.Serializer):
-    """Input validation for importing live schedules from AirLabs."""
-
-    origin_iata = serializers.CharField(max_length=8, required=False, allow_blank=True, default="")
-    destination_iata = serializers.CharField(
-        max_length=8, required=False, allow_blank=True, default=""
-    )
-    airline_iata = serializers.CharField(max_length=8, required=False, allow_blank=True, default="")
-    limit = serializers.IntegerField(required=False, min_value=1, max_value=30, default=15)
-    default_price = serializers.DecimalField(
-        required=False,
-        allow_null=True,
-        max_digits=10,
-        decimal_places=2,
-        min_value=Decimal("1.00"),
-        default=None,
-    )
-    default_seats = serializers.IntegerField(required=False, min_value=1, max_value=850, default=180)
-    schedule_days_ahead = serializers.IntegerField(required=False, min_value=0, max_value=60, default=0)
-
-    def validate(self, attrs: dict) -> dict:
-        origin = attrs.get("origin_iata", "").strip().upper()
-        dest = attrs.get("destination_iata", "").strip().upper()
-        airline = attrs.get("airline_iata", "").strip().upper()
-
-        for field_name, code in (
-            ("origin_iata", origin),
-            ("destination_iata", dest),
-            ("airline_iata", airline),
-        ):
-            if code and not IATA_PATTERN.match(code):
-                raise serializers.ValidationError({field_name: "Invalid IATA code format."})
-            attrs[field_name] = code
-
-        if not (origin or dest or airline):
-            raise serializers.ValidationError(
-                {"origin_iata": "Provide at least an origin IATA, destination IATA, or airline IATA."}
-            )
-        if origin and dest and origin == dest:
-            raise serializers.ValidationError(
-                {"destination_iata": "Destination IATA must differ from origin IATA."}
-            )
-        return attrs
-
-
-class AdminAirLabsImportResponseSerializer(serializers.Serializer):
-    """Summary returned after importing live AirLabs flight schedules."""
-
-    detail = serializers.CharField()
-    fetched = serializers.IntegerField()
-    created = serializers.IntegerField()
-    updated = serializers.IntegerField()
-    skipped = serializers.IntegerField()
-
-
-class FlightSuggestionQuerySerializer(serializers.Serializer):
-    """Query parameters for airport or airline autocomplete suggestions."""
-
-    type = serializers.ChoiceField(choices=["airport", "airline"], default="airport")
-    q = serializers.CharField(required=False, allow_blank=True, max_length=100, default="")
-    limit = serializers.IntegerField(required=False, min_value=1, max_value=20, default=8)
-
-
-class FlightSuggestionItemSerializer(serializers.Serializer):
-    """Normalized autocomplete suggestion item."""
-
-    iata_code = serializers.CharField()
-    name = serializers.CharField()
-    city = serializers.CharField(required=False, default="")
-    country_code = serializers.CharField(required=False, default="")
-
-
-class FlightSuggestionResponseSerializer(serializers.Serializer):
-    """Wrapper response for flight search suggestions."""
-
-    results = FlightSuggestionItemSerializer(many=True)
-
 
 class FlightSearchQuerySerializer(serializers.Serializer):
     """Validates search query parameters for meaningful API error responses."""
@@ -519,3 +403,5 @@ class FlightSuggestionResponseSerializer(serializers.Serializer):
     """Wrapper response for flight search suggestions."""
 
     results = FlightSuggestionItemSerializer(many=True)
+
+

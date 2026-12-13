@@ -33,8 +33,8 @@ export function NotificationDetailsModal({
       aria-labelledby="notification-detail-title"
     >
       <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-[#D5E0E6] bg-white shadow-2xl">
-        <div className="flex items-start justify-between border-b border-[#E6EDF1] bg-[#F8FAFB] px-6 py-5">
-          <div className="space-y-1">
+        <div className="flex items-start justify-between gap-3 border-b border-[#E6EDF1] bg-[#F8FAFB] px-4 py-4 sm:px-6 sm:py-5">
+          <div className="min-w-0 space-y-1">
             <div className="flex flex-wrap items-center gap-2">
               <NotificationTypeBadge type={notification.notification_type} />
               <NotificationStatusBadge status={notification.status} />
@@ -45,7 +45,7 @@ export function NotificationDetailsModal({
             >
               {notification.subject}
             </h2>
-            <p className="text-xs text-[#6E808C]">
+            <p className="break-all text-xs text-[#6E808C]">
               Recipient: {notification.recipient_email} ({notification.user_full_name})
             </p>
           </div>
@@ -59,7 +59,7 @@ export function NotificationDetailsModal({
           </button>
         </div>
 
-        <div className="space-y-5 p-6 text-sm">
+        <div className="space-y-5 p-4 text-sm sm:p-6">
           <dl className="grid gap-3 rounded-xl border border-[#E6EDF1] bg-[#FAFBFB] p-4 sm:grid-cols-2">
             <div>
               <dt className="text-[11px] font-semibold uppercase tracking-wider text-[#5C7A8C]">
@@ -135,7 +135,7 @@ export function NotificationDetailsModal({
           </div>
         </div>
 
-        <div className="flex items-center justify-end gap-3 border-t border-[#E6EDF1] bg-[#F8FAFB] px-6 py-4">
+        <div className="flex flex-wrap items-center justify-end gap-3 border-t border-[#E6EDF1] bg-[#F8FAFB] px-4 py-4 sm:px-6">
           <Button
             type="button"
             variant="secondary"

@@ -71,7 +71,7 @@ export function JourneyFeedbackPrompt() {
     <>
       <aside
         aria-label="Completed journey review prompt"
-        className="fixed bottom-5 right-5 z-40 w-[calc(100vw-2.5rem)] max-w-sm rounded-2xl border border-[#D5E0E6] bg-white p-5 shadow-xl"
+        className="fixed bottom-3 right-3 z-40 w-[calc(100vw-1.5rem)] max-w-sm rounded-2xl border border-[#D5E0E6] bg-white p-4 shadow-xl sm:bottom-5 sm:right-5 sm:w-[calc(100vw-2.5rem)] sm:p-5"
       >
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-[#5E717D]">
@@ -135,7 +135,7 @@ export function JourneyFeedbackPrompt() {
           </div>
         )}
 
-        <div className="mt-4 flex items-center gap-2">
+        <div className="mt-4 flex flex-wrap items-center gap-2">
           <Button
             type="button"
             variant="primary"

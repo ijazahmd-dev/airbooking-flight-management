@@ -165,7 +165,7 @@ export function HomePage() {
                 Classic Flight Reservations
               </div>
 
-              <h1 className="font-serif-display text-4xl font-semibold leading-[1.06] tracking-tight text-[#1E2C35] sm:text-5xl lg:text-[3.5rem]">
+              <h1 className="font-serif-display text-3xl font-semibold leading-[1.08] tracking-tight text-[#1E2C35] sm:text-5xl lg:text-[3.5rem]">
                 Quiet precision for every journey above the horizon.
               </h1>
 
@@ -201,21 +201,21 @@ export function HomePage() {
                 )}
               </div>
 
-              <div className="flex flex-wrap items-center gap-6 border-t border-[#C9D6DE]/75 pt-5 text-xs text-[#4F6370]">
+              <div className="flex flex-wrap items-center gap-4 border-t border-[#C9D6DE]/75 pt-5 text-xs text-[#4F6370] sm:gap-6">
                 <div>
                   <span className="block font-serif-display text-xl font-semibold text-[#1E2C35]">
                     AirLabs v9
                   </span>
                   <span>Live schedule sync</span>
                 </div>
-                <span className="h-7 w-px bg-[#C9D6DE]" aria-hidden="true" />
+                <span className="hidden h-7 w-px bg-[#C9D6DE] sm:inline-block" aria-hidden="true" />
                 <div>
                   <span className="block font-serif-display text-xl font-semibold text-[#1E2C35]">
                     30-Day Horizon
                   </span>
                   <span>Multi-date availability</span>
                 </div>
-                <span className="h-7 w-px bg-[#C9D6DE]" aria-hidden="true" />
+                <span className="hidden h-7 w-px bg-[#C9D6DE] sm:inline-block" aria-hidden="true" />
                 <div>
                   <span className="block font-serif-display text-xl font-semibold text-[#1E2C35]">
                     Row-Locked
@@ -329,9 +329,9 @@ export function HomePage() {
           <div className="mt-12 rounded-2xl border border-white/85 bg-white/80 p-4 shadow-xl shadow-[#334856]/10 backdrop-blur-xl sm:p-6">
             <form
               onSubmit={handleQuickSearch}
-              className="grid gap-4 md:grid-cols-12 md:items-end"
+              className="grid gap-4 sm:grid-cols-2 lg:grid-cols-12 lg:items-end"
             >
-              <div className="md:col-span-4">
+              <div className="lg:col-span-4">
                 <FlightSuggestionInput
                   id="home-origin"
                   label="Origin"
@@ -343,7 +343,7 @@ export function HomePage() {
                 />
               </div>
 
-              <div className="md:col-span-4">
+              <div className="lg:col-span-4">
                 <FlightSuggestionInput
                   id="home-destination"
                   label="Destination"
@@ -355,7 +355,7 @@ export function HomePage() {
                 />
               </div>
 
-              <div className="md:col-span-2">
+              <div className="lg:col-span-2">
                 <label
                   htmlFor="home-date"
                   className="mb-1.5 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#5E717D]"
@@ -372,7 +372,7 @@ export function HomePage() {
                 />
               </div>
 
-              <div className="md:col-span-2">
+              <div className="sm:self-end lg:col-span-2">
                 <button
                   type="submit"
                   className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#334856] px-4 py-2.5 text-sm font-medium text-white shadow-xs transition hover:bg-[#273843]"
@@ -401,20 +401,20 @@ export function HomePage() {
 
       {/* 2. Minimalist Trust & Telemetry Strip */}
       <section className="border-b border-[#D5E0E6] bg-white">
-        <div className="mx-auto grid max-w-7xl divide-y divide-[#E4ECF0] px-4 sm:grid-cols-2 sm:divide-x sm:divide-y-0 sm:px-6 lg:grid-cols-4 lg:px-8">
-          <div className="flex items-center gap-3.5 py-6 sm:px-6 first:sm:pl-0">
+        <div className="mx-auto grid max-w-7xl divide-y divide-[#E4ECF0] px-4 sm:grid-cols-2 sm:divide-y-0 sm:px-6 lg:grid-cols-4 lg:divide-x lg:px-8">
+          <div className="flex items-center gap-3.5 py-5 sm:border-b sm:border-r sm:border-[#E4ECF0] sm:px-5 sm:py-6 lg:border-b-0 lg:border-r-0 lg:pl-0">
             <Radio className="h-5 w-5 shrink-0 text-[#5C7A8C]" />
             <div>
               <p className="text-sm font-semibold text-[#1E2C35]">
                 AirLabs v9 Telemetry
               </p>
               <p className="text-xs text-[#5E717D]">
-                Live schedule & gate updates
+                Live schedule &amp; gate updates
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-3.5 py-6 sm:px-6">
+          <div className="flex items-center gap-3.5 py-5 sm:border-b sm:border-[#E4ECF0] sm:px-5 sm:py-6 lg:border-b-0">
             <Lock className="h-5 w-5 shrink-0 text-[#5C7A8C]" />
             <div>
               <p className="text-sm font-semibold text-[#1E2C35]">
@@ -426,7 +426,7 @@ export function HomePage() {
             </div>
           </div>
 
-          <div className="flex items-center gap-3.5 py-6 sm:px-6">
+          <div className="flex items-center gap-3.5 py-5 sm:border-r sm:border-[#E4ECF0] sm:px-5 sm:py-6 lg:border-r-0">
             <ShieldCheck className="h-5 w-5 shrink-0 text-[#5C7A8C]" />
             <div>
               <p className="text-sm font-semibold text-[#1E2C35]">
@@ -438,7 +438,7 @@ export function HomePage() {
             </div>
           </div>
 
-          <div className="flex items-center gap-3.5 py-6 sm:px-6 last:lg:pr-0">
+          <div className="flex items-center gap-3.5 py-5 sm:px-5 sm:py-6 lg:pr-0">
             <Plane className="h-5 w-5 shrink-0 text-[#5C7A8C]" />
             <div>
               <p className="text-sm font-semibold text-[#1E2C35]">
@@ -527,29 +527,29 @@ export function HomePage() {
                 to={`/flights/${flight.id}`}
                 className="group overflow-hidden rounded-2xl border border-[#D5E0E6] bg-white transition hover:border-[#7C9BAE] hover:shadow-lg hover:shadow-[#5C7A8C]/10"
               >
-                <div className="flex items-center justify-between border-b border-[#EEF2F4] bg-[#F8FAFB] px-6 py-3">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#EEF2F4] bg-[#F8FAFB] px-4 py-3 sm:px-6">
                   <span className="text-[11px] font-semibold uppercase tracking-[0.15em] text-[#5C7A8C]">
                     {flight.airline} • {flight.flight_number}
                   </span>
                   <FlightStatusBadge status={flight.flight_status} />
                 </div>
 
-                <div className="p-6">
-                  <div className="flex items-start justify-between gap-4">
-                    <div>
-                      <p className="flex items-center gap-2.5 text-2xl font-semibold tracking-tight text-[#1E2C35]">
+                <div className="p-4 sm:p-6">
+                  <div className="flex flex-wrap items-start justify-between gap-3 sm:gap-4">
+                    <div className="min-w-0 flex-1">
+                      <p className="flex items-center gap-2 text-xl font-semibold tracking-tight text-[#1E2C35] sm:gap-2.5 sm:text-2xl">
                         <span>{flight.origin_iata}</span>
                         <span className="h-px w-5 border-t border-dashed border-[#9CB5C4]" />
                         <Plane className="h-4 w-4 text-[#5C7A8C] transition-transform group-hover:translate-x-0.5" />
                         <span className="h-px w-5 border-t border-dashed border-[#9CB5C4]" />
                         <span>{flight.destination_iata}</span>
                       </p>
-                      <p className="mt-1 text-xs text-[#5E717D]">
+                      <p className="mt-1 truncate text-xs text-[#5E717D]">
                         {flight.origin} to {flight.destination}
                       </p>
                     </div>
 
-                    <p className="font-serif-display text-2xl font-semibold text-[#1E2C35]">
+                    <p className="font-serif-display shrink-0 text-2xl font-semibold text-[#1E2C35]">
                       {formatCurrency(flight.ticket_price)}
                     </p>
                   </div>
@@ -599,7 +599,7 @@ export function HomePage() {
                 alt="Minimalist aircraft cabin window overlooking soft dawn horizon clouds"
                 className="aspect-[4/3] w-full rounded-2xl object-cover"
               />
-              <div className="mt-2.5 flex items-center justify-between px-2 pb-1 text-xs text-[#5E717D]">
+              <div className="mt-2.5 flex flex-wrap items-center justify-between gap-1 px-2 pb-1 text-xs text-[#5E717D]">
                 <span className="font-medium text-[#334856]">
                   Calm Architectural Experience
                 </span>
@@ -675,7 +675,7 @@ export function HomePage() {
           ))}
         </div>
 
-        <div className="mt-14 rounded-3xl border border-[#C9D6DE] bg-gradient-to-br from-[#334856] to-[#527082] px-6 py-12 text-center text-white shadow-lg shadow-[#334856]/15 sm:px-12">
+        <div className="mt-14 rounded-3xl border border-[#C9D6DE] bg-gradient-to-br from-[#334856] to-[#527082] px-5 py-10 text-center text-white shadow-lg shadow-[#334856]/15 sm:px-12 sm:py-12">
           <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-[#DCE6EC]">
             Ready When You Are
           </p>

@@ -25,7 +25,7 @@ export function PendingApprovalPage() {
             {email ? (
               <>
                 Your registration for{" "}
-                <span className="font-semibold text-[#1E2C35]">{email}</span> is
+                <span className="break-all font-semibold text-[#1E2C35]">{email}</span> is
                 currently awaiting administrator review.
               </>
             ) : (

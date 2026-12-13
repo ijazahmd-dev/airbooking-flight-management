@@ -77,8 +77,11 @@ export function AppShell({ children }: AppShellProps) {
     }
   };
 
+  const desktopNavBreakpoint = isAuthenticated && isApproved && isAdmin ? "xl:flex" : "lg:flex";
+  const mobileToggleBreakpoint = isAuthenticated && isApproved && isAdmin ? "xl:hidden" : "lg:hidden";
+
   return (
-    <div className="flex min-h-screen flex-col bg-[#F6F8F9] text-[#1E2C35]">
+    <div className="flex min-h-screen flex-col overflow-x-clip bg-[#F6F8F9] text-[#1E2C35]">
       {/* Architectural Micro Utility Strip */}
       <div className="hidden border-b border-[#D5E0E6]/80 bg-[#EAF0F4]/90 text-[10px] font-medium uppercase tracking-[0.2em] text-[#536875] sm:block">
         <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-1.5 sm:px-6 lg:px-8">
@@ -98,20 +101,20 @@ export function AppShell({ children }: AppShellProps) {
             : "border-b border-[#D5E0E6]/75 bg-[#F6F8F9]/75 backdrop-blur-lg"
         }`}
       >
-        <div className="mx-auto flex h-[72px] max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+        <div className="mx-auto flex h-[68px] max-w-7xl items-center justify-between gap-3 px-4 sm:h-[72px] sm:gap-4 sm:px-6 lg:px-8">
           {/* Brand Crest & Wordmark */}
           <Link
             to={isAuthenticated && isApproved && isAdmin ? "/admin/dashboard" : "/"}
-            className="group flex shrink-0 items-center gap-3 text-[#1E2C35]"
+            className="group flex shrink-0 items-center gap-2.5 text-[#1E2C35] sm:gap-3"
           >
-            <span className="relative flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br from-[#334856] to-[#527082] text-white shadow-sm ring-1 ring-[#334856]/20 transition-transform duration-200 group-hover:scale-105">
+            <span className="relative flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-br from-[#334856] to-[#527082] text-white shadow-sm ring-1 ring-[#334856]/20 transition-transform duration-200 group-hover:scale-105 sm:h-10 sm:w-10">
               <Plane className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
             </span>
             <span className="flex flex-col leading-none">
-              <span className="font-serif-display text-2xl font-semibold tracking-wide text-[#1E2C35]">
+              <span className="font-serif-display text-xl font-semibold tracking-wide text-[#1E2C35] sm:text-2xl">
                 airbooking
               </span>
-              <span className="mt-0.5 text-[9px] font-semibold uppercase tracking-[0.24em] text-[#6A7F8C]">
+              <span className="mt-0.5 text-[8px] font-semibold uppercase tracking-[0.22em] text-[#6A7F8C] sm:text-[9px] sm:tracking-[0.24em]">
                 Aviation Reserve
               </span>
             </span>
@@ -120,7 +123,7 @@ export function AppShell({ children }: AppShellProps) {
           {/* Centered Frosted Pill Navigation Capsule */}
           <nav
             aria-label="Primary navigation"
-            className="hidden items-center gap-1 rounded-full border border-[#D5E0E6]/90 bg-white/75 p-1 shadow-xs backdrop-blur-md md:flex"
+            className={`hidden items-center gap-1 rounded-full border border-[#D5E0E6]/90 bg-white/75 p-1 shadow-xs backdrop-blur-md ${desktopNavBreakpoint}`}
           >
             {primaryNavItems.map((item) => (
               <NavLink
@@ -141,7 +144,7 @@ export function AppShell({ children }: AppShellProps) {
           </nav>
 
           {/* Right Account / Auth Action Cluster */}
-          <div className="hidden shrink-0 items-center gap-2.5 md:flex">
+          <div className={`hidden shrink-0 items-center gap-2.5 ${desktopNavBreakpoint}`}>
             {isAuthenticated && user ? (
               <div className="flex items-center gap-2 rounded-full border border-[#D5E0E6] bg-white/85 py-1 pl-3 pr-1.5 shadow-xs backdrop-blur-md">
                 <NavLink
@@ -207,7 +210,7 @@ export function AppShell({ children }: AppShellProps) {
             type="button"
             aria-label="Toggle navigation menu"
             onClick={() => setMobileMenuOpen((prev) => !prev)}
-            className="inline-flex items-center justify-center rounded-full border border-[#D5E0E6] bg-white/80 p-2 text-[#4D616E] hover:bg-[#EEF2F4] hover:text-[#1E2C35] md:hidden"
+            className={`inline-flex items-center justify-center rounded-full border border-[#D5E0E6] bg-white/80 p-2 text-[#4D616E] hover:bg-[#EEF2F4] hover:text-[#1E2C35] ${mobileToggleBreakpoint}`}
           >
             {mobileMenuOpen ? (
               <X className="h-5 w-5" />
@@ -219,7 +222,7 @@ export function AppShell({ children }: AppShellProps) {
 
         {/* Mobile Navigation Drawer */}
         {mobileMenuOpen && (
-          <div className="border-t border-[#D5E0E6] bg-[#F6F8F9]/95 px-4 py-4 backdrop-blur-xl md:hidden">
+          <div className={`border-t border-[#D5E0E6] bg-[#F6F8F9]/95 px-4 py-4 backdrop-blur-xl ${mobileToggleBreakpoint}`}>
             <nav className="flex flex-col gap-1.5">
               {mobileNavItems.map((item) => (
                 <NavLink
@@ -240,9 +243,9 @@ export function AppShell({ children }: AppShellProps) {
               ))}
 
               {isAuthenticated && user && (
-                <div className="mt-3 flex items-center justify-between rounded-xl border border-[#D5E0E6] bg-white p-3">
-                  <div className="flex items-center gap-2 text-xs">
-                    <span className="font-medium text-[#1E2C35]">
+                <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#D5E0E6] bg-white p-3">
+                  <div className="flex min-w-0 flex-1 items-center gap-2 text-xs">
+                    <span className="truncate font-medium text-[#1E2C35]">
                       {user.email}
                     </span>
                     <RoleBadge role={user.role} />

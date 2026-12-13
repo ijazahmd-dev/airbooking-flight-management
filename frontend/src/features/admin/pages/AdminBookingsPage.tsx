@@ -55,7 +55,7 @@ export function AdminBookingsPage() {
 
       {/* Filter Bar */}
       <section className="rounded-2xl border border-[#D5E0E6] bg-white p-4 shadow-xs sm:p-5">
-        <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-5 lg:items-end">
+        <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 xl:items-end">
           <div className="space-y-1.5">
             <label
               htmlFor="admin-bookings-search"
@@ -213,7 +213,71 @@ export function AdminBookingsPage() {
           </div>
         ) : (
           <>
-            <div className="overflow-x-auto">
+            <div className="divide-y divide-[#E6EDF1] md:hidden">
+              {data.results.map((booking) => (
+                <div key={booking.id} className="space-y-3 p-4 text-xs">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="font-mono font-bold text-[#1E2C35]">
+                      {booking.booking_reference}
+                    </span>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <BookingStatusBadge status={booking.booking_status} />
+                      {booking.payment ? (
+                        <PaymentStatusBadge
+                          status={booking.payment.payment_status}
+                        />
+                      ) : (
+                        <span className="text-[11px] text-[#9AAAB5]">Unpaid</span>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="min-w-0">
+                    <p className="text-sm font-semibold text-[#1E2C35]">
+                      {booking.user_full_name}
+                    </p>
+                    <p className="break-all text-[#6E808C]">
+                      {booking.user_email}
+                    </p>
+                  </div>
+
+                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#E6EDF1] bg-[#FAFBFB] p-3">
+                    <div>
+                      <p className="font-semibold text-[#1E2C35]">
+                        {booking.flight.flight_number} ({booking.flight.origin_iata} &rarr;{" "}
+                        {booking.flight.destination_iata})
+                      </p>
+                      <p className="text-[11px] text-[#6E808C]">
+                        {formatDateTime(booking.flight.departure_time)}
+                      </p>
+                    </div>
+                    <div className="text-right">
+                      <p className="text-sm font-semibold tabular-nums text-[#1E2C35]">
+                        {formatCurrency(booking.total_amount)}
+                      </p>
+                      <p className="text-[11px] text-[#6E808C]">
+                        {booking.seats} seat(s)
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-[11px] text-[#6E808C]">
+                      Created {formatDateTime(booking.created_at)}
+                    </span>
+                    <Link
+                      to={`/admin/bookings/${booking.id}`}
+                      className="inline-flex items-center gap-1 rounded-full border border-[#D5E0E6] bg-white px-3.5 py-1.5 text-xs font-medium text-[#334856] transition hover:bg-[#EEF2F4]"
+                    >
+                      <Eye className="h-3.5 w-3.5" />
+                      View
+                    </Link>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <div className="hidden overflow-x-auto md:block">
               <table className="min-w-full divide-y divide-[#E6EDF1] text-left text-sm">
                 <thead className="bg-[#F8FAFB] text-[10px] font-semibold uppercase tracking-[0.14em] text-[#5C7A8C]">
                   <tr>
@@ -296,7 +360,7 @@ export function AdminBookingsPage() {
             </div>
 
             {data.count > 10 && (
-              <div className="flex items-center justify-between border-t border-[#E6EDF1] bg-[#F8FAFB] px-6 py-3.5 text-xs text-[#5E717D]">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#E6EDF1] bg-[#F8FAFB] px-4 py-3.5 text-xs text-[#5E717D] sm:px-6">
                 <span>
                   Page <span className="font-semibold text-[#1E2C35]">{page}</span>{" "}
                   of{" "}

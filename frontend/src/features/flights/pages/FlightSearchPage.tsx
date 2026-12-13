@@ -195,9 +195,9 @@ export function FlightSearchPage() {
         </div>
 
         {/* Frosted Search & Filter Studio */}
-        <form onSubmit={handleSearch} className="space-y-5 bg-[#FAFBFB] p-5 sm:p-7">
-          <div className="grid gap-4 md:grid-cols-12 md:items-end">
-            <div className="md:col-span-3">
+        <form onSubmit={handleSearch} className="space-y-5 bg-[#FAFBFB] p-4 sm:p-7">
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-12 lg:items-end">
+            <div className="lg:col-span-3">
               <FlightSuggestionInput
                 id="search-origin"
                 label="Origin"
@@ -209,7 +209,7 @@ export function FlightSearchPage() {
               />
             </div>
 
-            <div className="flex justify-center md:col-span-1 md:pb-1">
+            <div className="flex justify-center sm:col-span-2 lg:col-span-1 lg:pb-1">
               <button
                 type="button"
                 onClick={handleSwapAirports}
@@ -221,7 +221,7 @@ export function FlightSearchPage() {
               </button>
             </div>
 
-            <div className="md:col-span-3">
+            <div className="lg:col-span-3">
               <FlightSuggestionInput
                 id="search-destination"
                 label="Destination"
@@ -235,7 +235,7 @@ export function FlightSearchPage() {
               />
             </div>
 
-            <div className="md:col-span-2">
+            <div className="lg:col-span-2">
               <label
                 htmlFor="search-departure-date"
                 className="mb-1.5 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#5E717D]"
@@ -257,7 +257,7 @@ export function FlightSearchPage() {
               />
             </div>
 
-            <div className="md:col-span-3">
+            <div className="sm:col-span-2 lg:col-span-3">
               <FlightSuggestionInput
                 id="search-airline"
                 label="Airline"
@@ -272,7 +272,7 @@ export function FlightSearchPage() {
             </div>
           </div>
 
-          <div className="grid gap-4 border-t border-[#E6EDF1] pt-4 sm:grid-cols-2 lg:grid-cols-5 lg:items-end">
+          <div className="grid gap-4 border-t border-[#E6EDF1] pt-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 lg:items-end">
             <div className="space-y-1.5">
               <label
                 htmlFor="search-min-price"
@@ -470,7 +470,7 @@ export function FlightSearchPage() {
           </div>
 
           {data.count > pageSize && (
-            <div className="flex items-center justify-between rounded-2xl border border-[#D5E0E6] bg-white px-5 py-3.5 text-xs text-[#5E717D]">
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#D5E0E6] bg-white px-4 py-3.5 text-xs text-[#5E717D] sm:px-5">
               <span>
                 Page{" "}
                 <strong className="font-semibold text-[#1E2C35]">{page}</strong>{" "}

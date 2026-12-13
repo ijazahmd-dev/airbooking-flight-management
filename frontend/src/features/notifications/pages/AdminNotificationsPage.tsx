@@ -76,9 +76,9 @@ export function AdminNotificationsPage() {
         description="Monitor asynchronous booking and flight alert emails, inspect delivery diagnostics, and retry failed dispatches."
       />
 
-      <section className="rounded-2xl border border-[#E6EDF1] bg-white p-5 shadow-xs">
-        <div className="grid gap-3 md:grid-cols-12">
-          <div className="relative md:col-span-4">
+      <section className="rounded-2xl border border-[#E6EDF1] bg-white p-4 shadow-xs sm:p-5">
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-12">
+          <div className="relative sm:col-span-2 lg:col-span-4">
             <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6E808C]" />
             <input
               type="search"
@@ -92,7 +92,7 @@ export function AdminNotificationsPage() {
             />
           </div>
 
-          <div className="md:col-span-2">
+          <div className="lg:col-span-2">
             <select
               aria-label="Filter by notification status"
               value={statusFilter}
@@ -109,7 +109,7 @@ export function AdminNotificationsPage() {
             </select>
           </div>
 
-          <div className="md:col-span-3">
+          <div className="lg:col-span-2">
             <select
               aria-label="Filter by notification type"
               value={typeFilter}
@@ -128,7 +128,7 @@ export function AdminNotificationsPage() {
             </select>
           </div>
 
-          <div className="flex items-center gap-2 md:col-span-3">
+          <div className="grid grid-cols-1 gap-2 sm:col-span-2 sm:grid-cols-[1fr_1fr_auto] lg:col-span-4">
             <input
               type="date"
               aria-label="Created from date"
@@ -191,8 +191,8 @@ export function AdminNotificationsPage() {
         ) : (
           <>
             <div className="overflow-x-auto">
-              <table className="min-w-full divide-y divide-[#E6EDF1] text-left text-sm">
-                <thead className="bg-[#F8FAFB] text-[11px] font-semibold uppercase tracking-[0.14em] text-[#5E717D]">
+              <table className="block min-w-full divide-y divide-[#E6EDF1] text-left text-sm md:table">
+                <thead className="hidden bg-[#F8FAFB] text-[11px] font-semibold uppercase tracking-[0.14em] text-[#5E717D] md:table-header-group">
                   <tr>
                     <th className="px-5 py-3.5">Type &amp; Subject</th>
                     <th className="px-5 py-3.5">Recipient</th>
@@ -203,41 +203,47 @@ export function AdminNotificationsPage() {
                     <th className="px-5 py-3.5 text-right">Actions</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#E6EDF1]">
+                <tbody className="block divide-y divide-[#E6EDF1] md:table-row-group">
                   {data.results.map((item) => (
-                    <tr key={item.id} className="hover:bg-[#FAFBFB]">
-                      <td className="px-5 py-4">
+                    <tr
+                      key={item.id}
+                      className="flex flex-col gap-2.5 p-4 hover:bg-[#FAFBFB] md:table-row md:p-0"
+                    >
+                      <td className="order-1 block md:table-cell md:px-5 md:py-4">
                         <NotificationTypeBadge type={item.notification_type} />
-                        <p className="mt-1 max-w-xs truncate text-xs font-medium text-[#1E2C35]">
+                        <p className="mt-1.5 max-w-full text-xs font-medium text-[#1E2C35] md:mt-1 md:max-w-xs md:truncate">
                           {item.subject}
                         </p>
                       </td>
-                      <td className="px-5 py-4">
-                        <p className="text-xs font-semibold text-[#1E2C35]">
+                      <td className="order-3 block md:table-cell md:px-5 md:py-4">
+                        <p className="break-all text-xs font-semibold text-[#1E2C35]">
                           {item.recipient_email}
                         </p>
                         <p className="text-xs text-[#6E808C]">
                           {item.user_full_name}
                         </p>
                       </td>
-                      <td className="whitespace-nowrap px-5 py-4 text-xs">
-                        <p className="font-mono font-medium text-[#1E2C35]">
-                          {item.booking_reference || "—"}
-                        </p>
-                        <p className="text-[#6E808C]">
-                          {item.flight_number || "—"}
-                        </p>
+                      <td className="order-4 block text-xs md:table-cell md:whitespace-nowrap md:px-5 md:py-4">
+                        <div className="flex flex-wrap items-center gap-x-2 md:block">
+                          <span className="font-mono font-medium text-[#1E2C35]">
+                            {item.booking_reference || "—"}
+                          </span>
+                          <span className="text-[#9AAAB5] md:hidden">&bull;</span>
+                          <span className="text-[#6E808C]">
+                            {item.flight_number || "—"}
+                          </span>
+                        </div>
                       </td>
-                      <td className="whitespace-nowrap px-5 py-4">
+                      <td className="order-2 block md:table-cell md:whitespace-nowrap md:px-5 md:py-4">
                         <NotificationStatusBadge status={item.status} />
                       </td>
-                      <td className="whitespace-nowrap px-5 py-4 text-xs text-[#6E808C]">
+                      <td className="order-5 block text-xs text-[#6E808C] md:table-cell md:whitespace-nowrap md:px-5 md:py-4">
                         <p className="font-medium text-[#1E2C35]">
                           {item.attempt_count} attempt(s)
                         </p>
                         <p>{formatDateTime(item.created_at)}</p>
                       </td>
-                      <td className="max-w-xs px-5 py-4">
+                      <td className="order-6 block md:table-cell md:max-w-xs md:px-5 md:py-4">
                         {item.last_error ? (
                           <p className="line-clamp-2 font-mono text-xs text-rose-700">
                             {item.last_error}
@@ -246,8 +252,8 @@ export function AdminNotificationsPage() {
                           <span className="text-xs text-[#9AAAB5]">None</span>
                         )}
                       </td>
-                      <td className="whitespace-nowrap px-5 py-4 text-right">
-                        <div className="inline-flex items-center gap-2">
+                      <td className="order-7 block pt-1 md:table-cell md:whitespace-nowrap md:px-5 md:py-4 md:pt-4 md:text-right">
+                        <div className="flex flex-wrap items-center gap-2 md:inline-flex">
                           <Button
                             type="button"
                             size="sm"
@@ -280,7 +286,7 @@ export function AdminNotificationsPage() {
             </div>
 
             {data.count > PAGE_SIZE && (
-              <div className="flex items-center justify-between border-t border-[#E6EDF1] bg-[#F8FAFB] px-6 py-3.5 text-xs text-[#5E717D]">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#E6EDF1] bg-[#F8FAFB] px-4 py-3.5 text-xs text-[#5E717D] sm:px-6">
                 <span>
                   Page <span className="font-semibold text-[#1E2C35]">{page}</span>{" "}
                   of{" "}
@@ -331,7 +337,7 @@ export function AdminNotificationsPage() {
           aria-modal="true"
           aria-labelledby="retry-confirm-title"
         >
-          <div className="w-full max-w-md rounded-2xl border border-[#D5E0E6] bg-white p-6 shadow-2xl">
+          <div className="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-2xl border border-[#D5E0E6] bg-white p-4 shadow-2xl sm:p-6">
             <h3
               id="retry-confirm-title"
               className="font-serif-display text-lg font-semibold text-[#1E2C35]"
@@ -344,12 +350,12 @@ export function AdminNotificationsPage() {
                 {confirmRetryTarget.notification_type}
               </span>{" "}
               email to{" "}
-              <span className="font-medium text-[#1E2C35]">
+              <span className="break-all font-medium text-[#1E2C35]">
                 {confirmRetryTarget.recipient_email}
               </span>
               ? The original idempotency identity will be preserved.
             </p>
-            <div className="mt-5 flex justify-end gap-3">
+            <div className="mt-5 flex flex-col-reverse gap-2.5 sm:flex-row sm:justify-end sm:gap-3">
               <Button
                 type="button"
                 variant="secondary"

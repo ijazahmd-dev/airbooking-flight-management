@@ -276,7 +276,7 @@ export function BookingPaymentPage() {
       </div>
 
       {/* Compact Held Itinerary Strip */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#D5E0E6] bg-white px-5 py-3.5 text-xs shadow-xs">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#D5E0E6] bg-white px-4 py-3.5 text-xs shadow-xs sm:px-5">
         <div className="flex flex-wrap items-center gap-3">
           <span className="inline-flex items-center gap-1.5 rounded-full border border-[#D5E0E6] bg-[#F8FAFB] px-3 py-1 font-semibold text-[#334856]">
             <Plane className="h-3.5 w-3.5 text-[#5C7A8C]" />
@@ -298,7 +298,7 @@ export function BookingPaymentPage() {
       </div>
 
       <div className="grid gap-6 lg:grid-cols-3 lg:items-start">
-        <div className="lg:col-span-2">
+        <div className="min-w-0 lg:col-span-2">
           <SimulatedGatewayForm
             amount={booking.total_amount}
             bookingReference={booking.booking_reference}
@@ -312,7 +312,7 @@ export function BookingPaymentPage() {
           />
         </div>
 
-        <div className="lg:sticky lg:top-24">
+        <div className="min-w-0 lg:sticky lg:top-24">
           <PriceSummaryCard
             flightNumber={booking.flight.flight_number}
             airline={booking.flight.airline}

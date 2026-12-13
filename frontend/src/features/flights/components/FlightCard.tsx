@@ -38,9 +38,9 @@ export function FlightCard({ flight }: FlightCardProps) {
       </div>
 
       {/* Route & Fare Body */}
-      <div className="flex flex-col gap-6 p-5 sm:p-6 lg:flex-row lg:items-center lg:justify-between">
-        <div className="grid flex-1 grid-cols-1 gap-4 sm:grid-cols-3 sm:items-center">
-          <div>
+      <div className="flex flex-col gap-5 p-4 sm:gap-6 sm:p-6 lg:flex-row lg:items-center lg:justify-between">
+        <div className="grid min-w-0 flex-1 grid-cols-1 gap-4 sm:grid-cols-3 sm:items-center">
+          <div className="min-w-0">
             <p className="text-2xl font-semibold tracking-tight text-[#1E2C35]">
               {formatTimeShort(flight.departure_time)}
             </p>
@@ -75,7 +75,7 @@ export function FlightCard({ flight }: FlightCardProps) {
             </span>
           </div>
 
-          <div className="sm:text-right">
+          <div className="min-w-0 sm:text-right">
             <p className="text-2xl font-semibold tracking-tight text-[#1E2C35]">
               {formatTimeShort(flight.arrival_time)}
             </p>
@@ -110,7 +110,7 @@ export function FlightCard({ flight }: FlightCardProps) {
 
           <Link
             to={`/flights/${flight.id}`}
-            className="inline-flex items-center justify-center gap-1.5 rounded-full bg-[#334856] px-5 py-2.5 text-xs font-medium tracking-wide text-white shadow-xs transition hover:bg-[#273843]"
+            className="inline-flex w-full items-center justify-center gap-1.5 rounded-full bg-[#334856] px-5 py-2.5 text-xs font-medium tracking-wide text-white shadow-xs transition hover:bg-[#273843] sm:w-auto"
           >
             View Details
             <ArrowRight className="h-3.5 w-3.5" />

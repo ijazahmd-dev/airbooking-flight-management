@@ -207,10 +207,10 @@ export function BookFlightPage() {
       </div>
 
       <div className="grid gap-6 lg:grid-cols-3 lg:items-start">
-        <div className="space-y-6 lg:col-span-2">
+        <div className="min-w-0 space-y-6 lg:col-span-2">
           {/* Selected Flight Itinerary & Fare Entitlements */}
           <section className="overflow-hidden rounded-2xl border border-[#D5E0E6] bg-white shadow-xs">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E6EDF1] bg-[#F8FAFB] px-6 py-4">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E6EDF1] bg-[#F8FAFB] px-4 py-4 sm:px-6">
               <div className="flex items-center gap-3">
                 <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#D5E0E6] bg-white text-xs font-bold tracking-wider text-[#334856]">
                   {flight.airline_iata || "AB"}
@@ -232,9 +232,9 @@ export function BookFlightPage() {
               <FlightStatusBadge status={flight.flight_status} />
             </div>
 
-            <div className="space-y-5 p-6">
-              <div className="grid gap-4 rounded-2xl border border-[#E6EDF1] bg-[#FAFBFB] p-5 sm:grid-cols-3 sm:items-center">
-                <div>
+            <div className="space-y-5 p-4 sm:p-6">
+              <div className="grid gap-4 rounded-2xl border border-[#E6EDF1] bg-[#FAFBFB] p-4 sm:grid-cols-3 sm:items-center sm:p-5">
+                <div className="min-w-0">
                   <p className="text-[10px] font-semibold uppercase tracking-wider text-[#5C7A8C]">
                     Departure
                   </p>
@@ -266,7 +266,7 @@ export function BookFlightPage() {
                   </span>
                 </div>
 
-                <div className="sm:text-right">
+                <div className="min-w-0 sm:text-right">
                   <p className="text-[10px] font-semibold uppercase tracking-wider text-[#5C7A8C]">
                     Arrival
                   </p>
@@ -310,7 +310,7 @@ export function BookFlightPage() {
 
           {/* Seat Count & Traveler Manifest Form */}
           <section className="overflow-hidden rounded-2xl border border-[#D5E0E6] bg-white shadow-xs">
-            <div className="border-b border-[#E6EDF1] bg-[#F8FAFB] px-6 py-4">
+            <div className="border-b border-[#E6EDF1] bg-[#F8FAFB] px-4 py-4 sm:px-6">
               <h2 className="text-base font-semibold text-[#1E2C35]">
                 Seats &amp; Passenger Details
               </h2>
@@ -319,7 +319,7 @@ export function BookFlightPage() {
               </p>
             </div>
 
-            <div className="p-6">
+            <div className="p-4 sm:p-6">
               {!isBookable ? (
                 <div className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700">
                   This flight is currently not open for new bookings (
@@ -356,7 +356,7 @@ export function BookFlightPage() {
                         <UserCheck className="h-4 w-4 text-[#5C7A8C]" />
                         Booking under account: {user.first_name} {user.last_name}
                       </span>
-                      <span className="text-[#6E808C]">{user.email}</span>
+                      <span className="break-all text-[#6E808C]">{user.email}</span>
                     </div>
                   )}
 
@@ -494,7 +494,7 @@ export function BookFlightPage() {
           </section>
         </div>
 
-        <div className="lg:sticky lg:top-24">
+        <div className="min-w-0 lg:sticky lg:top-24">
           <PriceSummaryCard
             flightNumber={flight.flight_number}
             airline={flight.airline}

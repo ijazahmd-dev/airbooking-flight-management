@@ -127,19 +127,7 @@ export function BookingDetailsPage() {
         </Link>
 
         <div className="flex flex-wrap items-center gap-2.5">
-          {booking.booking_status === "CONFIRMED" && (
-        <div className="flex items-start gap-3 rounded-2xl border border-emerald-200 bg-emerald-50/70 px-5 py-4 text-sm text-emerald-900">
-          <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-700" />
-          <div>
-            <p className="font-semibold">Booking Confirmed</p>
-            <p className="mt-0.5 text-xs text-emerald-800">
-              Your booking is confirmed. A confirmation email will be sent to your registered email address ({booking.user_email}).
-            </p>
-          </div>
-        </div>
-      )}
-
-      {booking.booking_status === "PENDING_PAYMENT" && (
+          {booking.booking_status === "PENDING_PAYMENT" && (
             <ReservationCountdown createdAt={booking.created_at} />
           )}
           <button
@@ -185,7 +173,7 @@ export function BookingDetailsPage() {
       {booking.flight.flight_status === "CANCELLED" && (
         <div
           role="alert"
-          className="flex flex-wrap items-start justify-between gap-4 rounded-2xl border border-rose-300 bg-rose-50/90 px-5 py-4 text-sm text-rose-950"
+          className="flex flex-wrap items-start justify-between gap-4 rounded-2xl border border-rose-300 bg-rose-50/90 px-4 py-4 text-sm text-rose-950 sm:px-5"
         >
           <div className="flex items-start gap-3">
             <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-rose-600" />
@@ -205,12 +193,12 @@ export function BookingDetailsPage() {
       )}
 
       {booking.booking_status === "CONFIRMED" && (
-        <div className="flex items-start gap-3 rounded-2xl border border-emerald-200 bg-emerald-50/70 px-5 py-4 text-sm text-emerald-900">
+        <div className="flex items-start gap-3 rounded-2xl border border-emerald-200 bg-emerald-50/70 px-4 py-4 text-sm text-emerald-900 sm:px-5">
           <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-700" />
-          <div>
+          <div className="min-w-0">
             <p className="font-semibold">Booking Confirmed</p>
             <p className="mt-0.5 text-xs text-emerald-800">
-              Your booking is confirmed. A confirmation email will be sent to your registered email address ({booking.user_email}).
+              Your booking is confirmed. A confirmation email will be sent to your registered email address (<span className="break-all">{booking.user_email}</span>).
             </p>
           </div>
         </div>
@@ -305,10 +293,10 @@ export function BookingDetailsPage() {
 
       {/* Main Two-Column Architecture */}
       <div className="grid gap-6 lg:grid-cols-3 lg:items-start">
-        <div className="space-y-6 lg:col-span-2">
+        <div className="min-w-0 space-y-6 lg:col-span-2">
           {/* Flight Itinerary Card */}
           <section className="overflow-hidden rounded-2xl border border-[#D5E0E6] bg-white shadow-xs">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E6EDF1] bg-[#F8FAFB] px-6 py-4">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E6EDF1] bg-[#F8FAFB] px-4 py-4 sm:px-6">
               <div className="flex items-center gap-3">
                 <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#D5E0E6] bg-white text-xs font-bold tracking-wider text-[#334856]">
                   {booking.flight.airline_iata || "AB"}
@@ -330,9 +318,9 @@ export function BookingDetailsPage() {
               <FlightStatusBadge status={booking.flight.flight_status} />
             </div>
 
-            <div className="space-y-5 p-6">
-              <div className="grid gap-4 rounded-2xl border border-[#E6EDF1] bg-[#FAFBFB] p-5 sm:grid-cols-3 sm:items-center">
-                <div>
+            <div className="space-y-5 p-4 sm:p-6">
+              <div className="grid gap-4 rounded-2xl border border-[#E6EDF1] bg-[#FAFBFB] p-4 sm:grid-cols-3 sm:items-center sm:p-5">
+                <div className="min-w-0">
                   <p className="text-[10px] font-semibold uppercase tracking-wider text-[#5C7A8C]">
                     Departure
                   </p>
@@ -367,7 +355,7 @@ export function BookingDetailsPage() {
                   </span>
                 </div>
 
-                <div className="sm:text-right">
+                <div className="min-w-0 sm:text-right">
                   <p className="text-[10px] font-semibold uppercase tracking-wider text-[#5C7A8C]">
                     Arrival
                   </p>
@@ -401,7 +389,7 @@ export function BookingDetailsPage() {
 
           {/* Passenger Account & Traveler Roster Card */}
           <section className="overflow-hidden rounded-2xl border border-[#D5E0E6] bg-white shadow-xs">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E6EDF1] bg-[#F8FAFB] px-6 py-4">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E6EDF1] bg-[#F8FAFB] px-4 py-4 sm:px-6">
               <div>
                 <h2 className="text-base font-semibold text-[#1E2C35]">
                   Traveler &amp; Account Manifest
@@ -416,17 +404,17 @@ export function BookingDetailsPage() {
               </span>
             </div>
 
-            <div className="space-y-4 p-6">
+            <div className="space-y-4 p-4 sm:p-6">
               <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#E6EDF1] bg-[#FAFBFB] p-4">
-                <div className="flex items-center gap-3">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-full border border-[#D5E0E6] bg-white text-[#5C7A8C]">
+                <div className="flex min-w-0 items-center gap-3">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#D5E0E6] bg-white text-[#5C7A8C]">
                     <UserCircle2 className="h-5 w-5" />
                   </div>
-                  <div>
+                  <div className="min-w-0">
                     <p className="text-sm font-semibold text-[#1E2C35]">
                       {booking.user_full_name}
                     </p>
-                    <p className="text-xs text-[#6E808C]">
+                    <p className="break-all text-xs text-[#6E808C]">
                       {booking.user_email}
                     </p>
                   </div>
@@ -444,7 +432,7 @@ export function BookingDetailsPage() {
                   {passengerList.map((name, idx) => (
                     <li
                       key={`${name}-${idx}`}
-                      className="flex items-center justify-between px-4 py-2.5"
+                      className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5"
                     >
                       <span className="font-medium text-[#1E2C35]">
                         {idx + 1}. {name}
@@ -462,7 +450,7 @@ export function BookingDetailsPage() {
 
           {/* Passenger Journey Review Section */}
           <section className="overflow-hidden rounded-2xl border border-[#D5E0E6] bg-white shadow-xs">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E6EDF1] bg-[#F8FAFB] px-6 py-4">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E6EDF1] bg-[#F8FAFB] px-4 py-4 sm:px-6">
               <div>
                 <h2 className="text-base font-semibold text-[#1E2C35]">
                   Passenger Journey Review
@@ -489,7 +477,7 @@ export function BookingDetailsPage() {
               )}
             </div>
 
-            <div className="p-6">
+            <div className="p-4 sm:p-6">
               {booking.review ? (
                 <div className="space-y-3 rounded-xl border border-[#E6EDF1] bg-[#FAFBFB] p-4">
                   <div className="flex flex-wrap items-center justify-between gap-2">
@@ -559,15 +547,15 @@ export function BookingDetailsPage() {
         </div>
 
         {/* Sticky Right Rail: Fare Summary + Payment Details + Actions */}
-        <aside className="space-y-5 lg:sticky lg:top-24">
+        <aside className="min-w-0 space-y-5 lg:sticky lg:top-24">
           <section className="overflow-hidden rounded-2xl border border-[#D5E0E6] bg-white shadow-xs">
-            <div className="border-b border-[#E6EDF1] bg-[#F8FAFB] px-6 py-4">
+            <div className="border-b border-[#E6EDF1] bg-[#F8FAFB] px-4 py-4 sm:px-6">
               <h2 className="font-serif-display text-2xl font-semibold text-[#1E2C35]">
                 Pricing &amp; Receipt
               </h2>
             </div>
 
-            <div className="space-y-5 p-6">
+            <div className="space-y-5 p-4 sm:p-6">
               <dl className="space-y-2.5 text-sm">
                 <div className="flex justify-between text-[#506573]">
                   <dt>Unit Price Snapshot</dt>
@@ -629,19 +617,7 @@ export function BookingDetailsPage() {
               Manage Reservation
             </p>
 
-            {booking.booking_status === "CONFIRMED" && (
-        <div className="flex items-start gap-3 rounded-2xl border border-emerald-200 bg-emerald-50/70 px-5 py-4 text-sm text-emerald-900">
-          <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-700" />
-          <div>
-            <p className="font-semibold">Booking Confirmed</p>
-            <p className="mt-0.5 text-xs text-emerald-800">
-              Your booking is confirmed. A confirmation email will be sent to your registered email address ({booking.user_email}).
-            </p>
-          </div>
-        </div>
-      )}
-
-      {booking.booking_status === "PENDING_PAYMENT" && (
+            {booking.booking_status === "PENDING_PAYMENT" && (
               <Link
                 to={`/bookings/${booking.id}/payment`}
                 className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#334856] px-4 py-2.5 text-xs font-medium text-white transition hover:bg-[#273843]"

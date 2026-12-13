@@ -95,16 +95,16 @@ export function ProfilePage() {
       {/* Two-Column Settings Dossier */}
       <div className="grid gap-6 lg:grid-cols-3 lg:items-start">
         {/* Left Identity Summary Rail */}
-        <aside className="space-y-5 lg:col-span-1">
+        <aside className="min-w-0 space-y-5 lg:col-span-1">
           <section className="overflow-hidden rounded-2xl border border-[#D5E0E6] bg-white shadow-xs">
-            <div className="border-b border-[#E6EDF1] bg-[#F8FAFB] p-6 text-center">
+            <div className="border-b border-[#E6EDF1] bg-[#F8FAFB] p-5 text-center sm:p-6">
               <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-[#334856] font-serif-display text-2xl font-semibold tracking-wider text-white shadow-xs">
                 {initials}
               </div>
               <h2 className="font-serif-display mt-3.5 text-2xl font-semibold text-[#1E2C35]">
                 {user.first_name} {user.last_name}
               </h2>
-              <p className="mt-0.5 truncate text-xs text-[#5E717D]">
+              <p className="mt-0.5 break-all text-xs text-[#5E717D]">
                 {user.email}
               </p>
 
@@ -170,9 +170,9 @@ export function ProfilePage() {
         </aside>
 
         {/* Right Forms & Governance Panel */}
-        <div className="space-y-6 lg:col-span-2">
+        <div className="min-w-0 space-y-6 lg:col-span-2">
           <section className="overflow-hidden rounded-2xl border border-[#D5E0E6] bg-white shadow-xs">
-            <div className="border-b border-[#E6EDF1] bg-[#F8FAFB] px-6 py-4">
+            <div className="border-b border-[#E6EDF1] bg-[#F8FAFB] px-4 py-4 sm:px-6">
               <h2 className="text-base font-semibold text-[#1E2C35]">
                 Personal Details
               </h2>
@@ -183,7 +183,7 @@ export function ProfilePage() {
 
             <form
               onSubmit={handleSubmit((values) => mutation.mutate(values))}
-              className="space-y-5 p-6"
+              className="space-y-5 p-4 sm:p-6"
               noValidate
             >
               <div className="grid gap-4 sm:grid-cols-2">
@@ -251,7 +251,7 @@ export function ProfilePage() {
                     value={user.email}
                     disabled
                     readOnly
-                    className="block w-full rounded-xl border border-[#E6EDF1] bg-[#F3F6F8] py-2.5 pl-10 pr-24 text-sm text-[#5E717D]"
+                    className="block w-full rounded-xl border border-[#E6EDF1] bg-[#F3F6F8] py-2.5 pl-10 pr-28 text-sm text-[#5E717D]"
                   />
                   <span className="absolute right-3 top-1/2 inline-flex -translate-y-1/2 items-center gap-1 rounded-full bg-white px-2.5 py-0.5 text-[10px] font-semibold text-[#5C7A8C] ring-1 ring-[#D5E0E6]">
                     <Lock className="h-2.5 w-2.5" />
@@ -297,13 +297,13 @@ export function ProfilePage() {
           </section>
 
           <section className="overflow-hidden rounded-2xl border border-[#D5E0E6] bg-white shadow-xs">
-            <div className="border-b border-[#E6EDF1] bg-[#F8FAFB] px-6 py-4">
+            <div className="border-b border-[#E6EDF1] bg-[#F8FAFB] px-4 py-4 sm:px-6">
               <h2 className="text-base font-semibold text-[#1E2C35]">
                 Security &amp; Account Governance
               </h2>
             </div>
 
-            <div className="grid gap-4 p-6 sm:grid-cols-2">
+            <div className="grid gap-4 p-4 sm:grid-cols-2 sm:p-6">
               <div className="rounded-xl border border-[#E6EDF1] bg-[#FAFBFB] p-4 text-xs">
                 <p className="font-semibold text-[#1E2C35]">
                   Role &amp; Approval Enforcement

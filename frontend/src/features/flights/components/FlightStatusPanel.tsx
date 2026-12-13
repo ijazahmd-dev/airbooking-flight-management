@@ -70,13 +70,13 @@ export function FlightStatusPanel({ flightId }: { flightId: string }) {
   return (
     <section className="overflow-hidden rounded-2xl border border-[#B7CCD8] bg-white shadow-xs">
       {/* Glacier-Mist Header */}
-      <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#C6D8E3] bg-gradient-to-r from-[#DCE8EF] via-[#E5EFF4] to-[#EFF5F8] px-6 py-4">
-        <div className="space-y-1">
+      <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#C6D8E3] bg-gradient-to-r from-[#DCE8EF] via-[#E5EFF4] to-[#EFF5F8] px-4 py-4 sm:px-6">
+        <div className="min-w-0 space-y-1">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#4A6B7E] text-white">
+            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#4A6B7E] text-white">
               <Radio className="h-3.5 w-3.5" />
             </span>
-            <h2 className="font-serif-display text-2xl font-semibold text-[#1E2C35]">
+            <h2 className="font-serif-display text-xl font-semibold text-[#1E2C35] sm:text-2xl">
               Flight Status Telemetry
             </h2>
             <FlightStatusBadge status={statusData.normalized_status} />
@@ -108,7 +108,7 @@ export function FlightStatusPanel({ flightId }: { flightId: string }) {
         </Button>
       </div>
 
-      <div className="space-y-4 p-6">
+      <div className="space-y-4 p-4 sm:p-6">
         {statusData.is_stale && (
           <div className="flex items-start gap-2.5 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800">
             <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
@@ -141,31 +141,31 @@ export function FlightStatusPanel({ flightId }: { flightId: string }) {
                 )}
             </div>
             <dl className="mt-3 space-y-2 text-xs">
-              <div className="flex justify-between">
+              <div className="flex flex-wrap justify-between gap-2">
                 <dt className="text-[#506573]">Scheduled</dt>
-                <dd className="font-semibold text-[#1E2C35]">
+                <dd className="text-right font-semibold text-[#1E2C35]">
                   {formatDateTime(statusData.scheduled_departure)}
                 </dd>
               </div>
               {statusData.estimated_departure && (
-                <div className="flex justify-between">
+                <div className="flex flex-wrap justify-between gap-2">
                   <dt className="text-[#506573]">Estimated</dt>
-                  <dd className="font-semibold text-[#4A6B7E]">
+                  <dd className="text-right font-semibold text-[#4A6B7E]">
                     {formatDateTime(statusData.estimated_departure)}
                   </dd>
                 </div>
               )}
               {statusData.actual_departure && (
-                <div className="flex justify-between">
+                <div className="flex flex-wrap justify-between gap-2">
                   <dt className="text-[#506573]">Actual</dt>
-                  <dd className="font-semibold text-emerald-700">
+                  <dd className="text-right font-semibold text-emerald-700">
                     {formatDateTime(statusData.actual_departure)}
                   </dd>
                 </div>
               )}
-              <div className="flex justify-between border-t border-[#D3E2EB] pt-2">
+              <div className="flex flex-wrap justify-between gap-2 border-t border-[#D3E2EB] pt-2">
                 <dt className="text-[#506573]">Terminal / Gate</dt>
-                <dd className="font-semibold text-[#1E2C35]">
+                <dd className="text-right font-semibold text-[#1E2C35]">
                   {statusData.departure_terminal || "—"} / {statusData.departure_gate || "—"}
                 </dd>
               </div>
@@ -185,31 +185,31 @@ export function FlightStatusPanel({ flightId }: { flightId: string }) {
                 )}
             </div>
             <dl className="mt-3 space-y-2 text-xs">
-              <div className="flex justify-between">
+              <div className="flex flex-wrap justify-between gap-2">
                 <dt className="text-[#506573]">Scheduled</dt>
-                <dd className="font-semibold text-[#1E2C35]">
+                <dd className="text-right font-semibold text-[#1E2C35]">
                   {formatDateTime(statusData.scheduled_arrival)}
                 </dd>
               </div>
               {statusData.estimated_arrival && (
-                <div className="flex justify-between">
+                <div className="flex flex-wrap justify-between gap-2">
                   <dt className="text-[#506573]">Estimated</dt>
-                  <dd className="font-semibold text-[#4A6B7E]">
+                  <dd className="text-right font-semibold text-[#4A6B7E]">
                     {formatDateTime(statusData.estimated_arrival)}
                   </dd>
                 </div>
               )}
               {statusData.actual_arrival && (
-                <div className="flex justify-between">
+                <div className="flex flex-wrap justify-between gap-2">
                   <dt className="text-[#506573]">Actual</dt>
-                  <dd className="font-semibold text-emerald-700">
+                  <dd className="text-right font-semibold text-emerald-700">
                     {formatDateTime(statusData.actual_arrival)}
                   </dd>
                 </div>
               )}
-              <div className="flex justify-between border-t border-[#D3E2EB] pt-2">
+              <div className="flex flex-wrap justify-between gap-2 border-t border-[#D3E2EB] pt-2">
                 <dt className="text-[#506573]">Terminal / Gate</dt>
-                <dd className="font-semibold text-[#1E2C35]">
+                <dd className="text-right font-semibold text-[#1E2C35]">
                   {statusData.arrival_terminal || "—"} / {statusData.arrival_gate || "—"}
                 </dd>
               </div>

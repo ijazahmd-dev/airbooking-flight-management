@@ -195,7 +195,7 @@ export function AdminDashboardPage() {
           </div>
 
           {/* Distributions */}
-          <div className="grid gap-6 md:grid-cols-3">
+          <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
             <StatusDistributionCard
               title="Booking Statuses"
               subtitle="Breakdown across all reservations"
@@ -215,7 +215,7 @@ export function AdminDashboardPage() {
 
           {/* Flight Data Provider Health */}
           <section className="overflow-hidden rounded-2xl border border-[#D5E0E6] bg-white shadow-xs">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E6EDF1] bg-[#F8FAFB] px-6 py-4">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E6EDF1] bg-[#F8FAFB] px-4 py-4 sm:px-6">
               <div className="flex items-center gap-3">
                 <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#D5E0E6] bg-white text-[#334856]">
                   <Radio className="h-4 w-4 text-[#5C7A8C]" />
@@ -242,7 +242,7 @@ export function AdminDashboardPage() {
               </span>
             </div>
 
-            <dl className="grid gap-4 p-6 text-xs sm:grid-cols-4">
+            <dl className="grid gap-4 p-4 text-xs sm:grid-cols-2 sm:p-6 lg:grid-cols-4">
               <div className="rounded-xl border border-[#E6EDF1] bg-[#FAFBFB] p-3.5">
                 <dt className="text-[10px] font-semibold uppercase tracking-wider text-[#5C7A8C]">
                   Last Request
@@ -277,7 +277,7 @@ export function AdminDashboardPage() {
                 <dt className="text-[10px] font-semibold uppercase tracking-wider text-[#5C7A8C]">
                   Last Error
                 </dt>
-                <dd className="mt-1.5 truncate font-medium text-rose-700">
+                <dd className="mt-1.5 break-words font-medium text-rose-700">
                   {data.provider_health.last_error || "None"}
                 </dd>
               </div>
@@ -286,7 +286,7 @@ export function AdminDashboardPage() {
 
           {/* Recent Registrations */}
           <section className="overflow-hidden rounded-2xl border border-[#D5E0E6] bg-white shadow-xs">
-            <div className="flex items-center justify-between gap-2 border-b border-[#E6EDF1] bg-[#F8FAFB] px-6 py-4">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E6EDF1] bg-[#F8FAFB] px-4 py-4 sm:px-6">
               <h2 className="text-base font-semibold text-[#1E2C35]">
                 Recent Registrations
               </h2>
@@ -299,7 +299,7 @@ export function AdminDashboardPage() {
               </Link>
             </div>
 
-            <div className="p-6">
+            <div className="p-4 sm:p-6">
               {data.recent_registrations.length === 0 ? (
                 <p className="py-6 text-center text-xs text-[#6E808C]">
                   No users registered yet.
@@ -309,7 +309,7 @@ export function AdminDashboardPage() {
                   {data.recent_registrations.map((account) => (
                     <div
                       key={account.id}
-                      className="flex items-center justify-between gap-3 rounded-xl border border-[#E6EDF1] bg-[#FAFBFB] px-4 py-3"
+                      className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#E6EDF1] bg-[#FAFBFB] px-4 py-3"
                     >
                       <div className="min-w-0">
                         <p className="truncate text-sm font-semibold text-[#1E2C35]">
@@ -330,7 +330,7 @@ export function AdminDashboardPage() {
 
           {/* Recent Bookings */}
           <section className="overflow-hidden rounded-2xl border border-[#D5E0E6] bg-white shadow-xs">
-            <div className="flex items-center justify-between border-b border-[#E6EDF1] bg-[#F8FAFB] px-6 py-4">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E6EDF1] bg-[#F8FAFB] px-4 py-4 sm:px-6">
               <h2 className="text-base font-semibold text-[#1E2C35]">
                 Recent Bookings
               </h2>
@@ -348,7 +348,52 @@ export function AdminDashboardPage() {
                 No bookings created yet.
               </div>
             ) : (
-              <div className="overflow-x-auto">
+              <>
+                <div className="divide-y divide-[#E6EDF1] md:hidden">
+                  {data.recent_bookings.map((booking) => (
+                    <div key={booking.id} className="space-y-2.5 p-4 text-xs">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="font-mono font-bold text-[#1E2C35]">
+                          {booking.booking_reference}
+                        </span>
+                        <BookingStatusBadge status={booking.booking_status} />
+                      </div>
+                      <div className="min-w-0">
+                        <p className="font-semibold text-[#1E2C35]">
+                          {booking.user_full_name}
+                        </p>
+                        <p className="break-all text-[#6E808C]">
+                          {booking.user_email}
+                        </p>
+                      </div>
+                      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#F0F4F6] pt-2">
+                        <div>
+                          <p className="font-medium text-[#1E2C35]">
+                            {booking.flight.flight_number} ({booking.flight.origin_iata} &rarr;{" "}
+                            {booking.flight.destination_iata})
+                          </p>
+                          <p className="text-[11px] text-[#6E808C]">
+                            {formatDateTime(booking.created_at)}
+                          </p>
+                        </div>
+                        <div className="flex items-center gap-3">
+                          <span className="font-semibold tabular-nums text-[#1E2C35]">
+                            {formatCurrency(booking.total_amount)}
+                          </span>
+                          <Link
+                            to={`/admin/bookings/${booking.id}`}
+                            className="inline-flex items-center gap-1 rounded-full border border-[#D5E0E6] bg-white px-3 py-1 text-xs font-medium text-[#334856] transition hover:bg-[#EEF2F4]"
+                          >
+                            <Eye className="h-3.5 w-3.5" />
+                            Details
+                          </Link>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="hidden overflow-x-auto md:block">
                 <table className="min-w-full divide-y divide-[#E6EDF1] text-left text-sm">
                   <thead className="bg-[#FAFBFB] text-[10px] font-semibold uppercase tracking-[0.14em] text-[#5C7A8C]">
                     <tr>
@@ -402,6 +447,7 @@ export function AdminDashboardPage() {
                   </tbody>
                 </table>
               </div>
+              </>
             )}
           </section>
         </>

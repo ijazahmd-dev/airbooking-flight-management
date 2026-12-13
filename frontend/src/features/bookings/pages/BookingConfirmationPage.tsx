@@ -79,7 +79,7 @@ export function BookingConfirmationPage() {
 
       {/* Electronic Boarding Pass & Payment Receipt */}
       <section className="overflow-hidden rounded-3xl border border-[#D5E0E6] bg-white shadow-xs">
-        <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#E6EDF1] bg-[#F8FAFB] px-6 py-6 sm:px-8">
+        <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#E6EDF1] bg-[#F8FAFB] px-4 py-5 sm:px-8 sm:py-6">
           <div className="flex items-start gap-3.5">
             <div
               className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border ${
@@ -108,7 +108,7 @@ export function BookingConfirmationPage() {
               </p>
               {booking.booking_status === "CONFIRMED" && (
                 <p className="mt-1.5 text-xs text-[#465B68]">
-                  Your booking is confirmed. A confirmation email will be sent to your registered email address ({booking.user_email}).
+                  Your booking is confirmed. A confirmation email will be sent to your registered email address (<span className="break-all">{booking.user_email}</span>).
                 </p>
               )}
             </div>
@@ -128,7 +128,7 @@ export function BookingConfirmationPage() {
         </div>
 
         {/* Boarding Pass Route Band */}
-        <div className="border-b border-[#E6EDF1] p-6 sm:p-8">
+        <div className="border-b border-[#E6EDF1] p-4 sm:p-8">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-2.5">
               <div className="flex h-8 w-8 items-center justify-center rounded-xl border border-[#D5E0E6] bg-[#F8FAFB] text-xs font-bold tracking-wider text-[#334856]">
@@ -145,8 +145,8 @@ export function BookingConfirmationPage() {
             <FlightStatusBadge status={booking.flight.flight_status} />
           </div>
 
-          <div className="mt-5 grid gap-5 rounded-2xl border border-[#E6EDF1] bg-[#FAFBFB] p-5 sm:grid-cols-3 sm:items-center">
-            <div>
+          <div className="mt-5 grid gap-5 rounded-2xl border border-[#E6EDF1] bg-[#FAFBFB] p-4 sm:grid-cols-3 sm:items-center sm:p-5">
+            <div className="min-w-0">
               <p className="text-[10px] font-semibold uppercase tracking-wider text-[#5C7A8C]">
                 Departure
               </p>
@@ -181,7 +181,7 @@ export function BookingConfirmationPage() {
               </span>
             </div>
 
-            <div className="sm:text-right">
+            <div className="min-w-0 sm:text-right">
               <p className="text-[10px] font-semibold uppercase tracking-wider text-[#5C7A8C]">
                 Arrival
               </p>
@@ -218,8 +218,8 @@ export function BookingConfirmationPage() {
         </div>
 
         {/* Traveler Roster & Verified Payment Receipt */}
-        <div className="grid gap-6 border-b border-[#E6EDF1] p-6 sm:grid-cols-2 sm:p-8">
-          <div className="space-y-3">
+        <div className="grid gap-6 border-b border-[#E6EDF1] p-4 sm:grid-cols-2 sm:p-8">
+          <div className="min-w-0 space-y-3">
             <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#5C7A8C]">
               Traveler Manifest &amp; Cabin
             </p>
@@ -238,7 +238,7 @@ export function BookingConfirmationPage() {
                 {passengerList.map((name, idx) => (
                   <li
                     key={`${name}-${idx}`}
-                    className="flex items-center justify-between"
+                    className="flex flex-wrap items-center justify-between gap-1.5"
                   >
                     <span className="font-medium text-[#1E2C35]">
                       {idx + 1}. {name}
@@ -251,7 +251,7 @@ export function BookingConfirmationPage() {
               </ul>
 
               <div className="border-t border-[#E6EDF1] pt-2.5 text-[11px] text-[#6E808C]">
-                <p>Account Email: {booking.user_email}</p>
+                <p className="break-all">Account Email: {booking.user_email}</p>
                 {checkoutDraft?.contactPhone && (
                   <p className="mt-0.5">
                     SMS Contact: {checkoutDraft.contactPhone}
@@ -261,7 +261,7 @@ export function BookingConfirmationPage() {
             </div>
           </div>
 
-          <div className="space-y-3">
+          <div className="min-w-0 space-y-3">
             <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#5C7A8C]">
               Fare &amp; Payment Receipt
             </p>
@@ -311,7 +311,7 @@ export function BookingConfirmationPage() {
         </div>
 
         {/* Action Bar */}
-        <div className="print:hidden flex flex-wrap items-center justify-between gap-3 bg-[#FAFBFB] px-6 py-5 sm:px-8">
+        <div className="print:hidden flex flex-col gap-3 bg-[#FAFBFB] px-4 py-5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:px-8">
           <div className="flex flex-wrap gap-2.5">
             {booking.booking_status === "PENDING_PAYMENT" ? (
               <Link

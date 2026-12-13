@@ -159,7 +159,7 @@ export function MyTripsPage() {
 
       {/* Filter Toolbar */}
       <section className="rounded-2xl border border-[#D5E0E6] bg-white p-4 shadow-xs sm:p-5">
-        <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-5 lg:items-end">
+        <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 xl:items-end">
           <div className="space-y-1.5">
             <label
               htmlFor="mytrips-search"
@@ -358,7 +358,7 @@ export function MyTripsPage() {
           </div>
 
           {data.count > 10 && (
-            <div className="flex items-center justify-between rounded-2xl border border-[#D5E0E6] bg-white px-5 py-3 text-xs text-[#5E717D] shadow-xs">
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#D5E0E6] bg-white px-4 py-3 text-xs text-[#5E717D] shadow-xs sm:px-5">
               <span>
                 Page <span className="font-semibold text-[#1E2C35]">{page}</span>{" "}
                 of{" "}

@@ -52,9 +52,9 @@ export function AdminReviewsPage() {
         description="Inspect verified passenger feedback, monitor rating quality, and moderate review visibility."
       />
 
-      <section className="rounded-2xl border border-[#E6EDF1] bg-white p-5 shadow-xs">
-        <div className="grid gap-3 md:grid-cols-12">
-          <div className="relative md:col-span-5">
+      <section className="rounded-2xl border border-[#E6EDF1] bg-white p-4 shadow-xs sm:p-5">
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-12">
+          <div className="relative sm:col-span-2 lg:col-span-5">
             <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6E808C]" />
             <input
               type="text"
@@ -68,7 +68,7 @@ export function AdminReviewsPage() {
             />
           </div>
 
-          <div className="md:col-span-2">
+          <div className="lg:col-span-2">
             <select
               aria-label="Filter by visibility"
               value={visibilityFilter}
@@ -84,7 +84,7 @@ export function AdminReviewsPage() {
             </select>
           </div>
 
-          <div className="md:col-span-2">
+          <div className="lg:col-span-2">
             <select
               aria-label="Filter by star rating"
               value={ratingFilter}
@@ -105,7 +105,7 @@ export function AdminReviewsPage() {
             </select>
           </div>
 
-          <div className="flex items-center gap-2 md:col-span-3">
+          <div className="flex items-center gap-2 sm:col-span-2 lg:col-span-3">
             <select
               aria-label="Sort reviews"
               value={ordering}
@@ -168,8 +168,8 @@ export function AdminReviewsPage() {
         ) : (
           <>
             <div className="overflow-x-auto">
-              <table className="min-w-full divide-y divide-[#E6EDF1] text-left text-sm">
-                <thead className="bg-[#F8FAFB] text-[11px] font-semibold uppercase tracking-[0.14em] text-[#5E717D]">
+              <table className="block min-w-full divide-y divide-[#E6EDF1] text-left text-sm md:table">
+                <thead className="hidden bg-[#F8FAFB] text-[11px] font-semibold uppercase tracking-[0.14em] text-[#5E717D] md:table-header-group">
                   <tr>
                     <th className="px-5 py-3.5">Flight &amp; Booking</th>
                     <th className="px-5 py-3.5">Passenger</th>
@@ -179,27 +179,45 @@ export function AdminReviewsPage() {
                     <th className="px-5 py-3.5 text-right">Moderation</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#E6EDF1]">
+                <tbody className="block divide-y divide-[#E6EDF1] md:table-row-group">
                   {data.results.map((review) => (
-                    <tr key={review.id} className="hover:bg-[#FAFBFB]">
-                      <td className="whitespace-nowrap px-5 py-4">
-                        <p className="font-semibold text-[#1E2C35]">
-                          {review.flight.flight_number} ({review.flight.origin_iata}{" "}
-                          &rarr; {review.flight.destination_iata})
-                        </p>
-                        <p className="font-mono text-xs text-[#6E808C]">
-                          {review.booking_reference}
-                        </p>
+                    <tr
+                      key={review.id}
+                      className="block space-y-2.5 p-4 hover:bg-[#FAFBFB] md:table-row md:space-y-0 md:p-0"
+                    >
+                      <td className="block md:table-cell md:whitespace-nowrap md:px-5 md:py-4">
+                        <div className="flex items-start justify-between gap-2 md:block">
+                          <div>
+                            <p className="font-semibold text-[#1E2C35]">
+                              {review.flight.flight_number} ({review.flight.origin_iata}{" "}
+                              &rarr; {review.flight.destination_iata})
+                            </p>
+                            <p className="font-mono text-xs text-[#6E808C]">
+                              {review.booking_reference}
+                            </p>
+                          </div>
+                          <div className="md:hidden">
+                            {review.is_visible ? (
+                              <span className="inline-flex items-center rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-700">
+                                Visible
+                              </span>
+                            ) : (
+                              <span className="inline-flex items-center rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-xs font-medium text-amber-800">
+                                Hidden
+                              </span>
+                            )}
+                          </div>
+                        </div>
                       </td>
-                      <td className="px-5 py-4">
+                      <td className="block md:table-cell md:px-5 md:py-4">
                         <p className="font-medium text-[#1E2C35]">
                           {review.user_full_name}
                         </p>
-                        <p className="text-xs text-[#6E808C]">
+                        <p className="break-all text-xs text-[#6E808C]">
                           {review.user_email}
                         </p>
                       </td>
-                      <td className="max-w-xs px-5 py-4">
+                      <td className="block md:table-cell md:max-w-xs md:px-5 md:py-4">
                         <StarRatingSelector
                           value={review.rating}
                           readOnly
@@ -213,7 +231,7 @@ export function AdminReviewsPage() {
                           )}
                         </p>
                       </td>
-                      <td className="whitespace-nowrap px-5 py-4">
+                      <td className="hidden md:table-cell md:whitespace-nowrap md:px-5 md:py-4">
                         {review.is_visible ? (
                           <span className="inline-flex items-center rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-700">
                             Visible
@@ -224,11 +242,14 @@ export function AdminReviewsPage() {
                           </span>
                         )}
                       </td>
-                      <td className="whitespace-nowrap px-5 py-4 text-xs text-[#6E808C]">
+                      <td className="block text-xs text-[#6E808C] md:table-cell md:whitespace-nowrap md:px-5 md:py-4">
+                        <span className="mr-1.5 font-semibold uppercase tracking-[0.1em] text-[#7B8E9B] md:hidden">
+                          Submitted:
+                        </span>
                         {formatDateTime(review.created_at)}
                       </td>
-                      <td className="whitespace-nowrap px-5 py-4 text-right">
-                        <div className="inline-flex items-center gap-2">
+                      <td className="block pt-1 md:table-cell md:whitespace-nowrap md:px-5 md:py-4 md:pt-4 md:text-right">
+                        <div className="flex flex-wrap items-center gap-2 md:inline-flex">
                           <Button
                             type="button"
                             size="sm"
@@ -273,7 +294,7 @@ export function AdminReviewsPage() {
             </div>
 
             {data.count > 10 && (
-              <div className="flex items-center justify-between border-t border-[#E6EDF1] bg-[#F8FAFB] px-6 py-3.5 text-xs text-[#5E717D]">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#E6EDF1] bg-[#F8FAFB] px-4 py-3.5 text-xs text-[#5E717D] sm:px-6">
                 <span>
                   Page <span className="font-semibold text-[#1E2C35]">{page}</span>{" "}
                   of{" "}
@@ -317,9 +338,9 @@ export function AdminReviewsPage() {
           aria-modal="true"
           aria-label="Inspect review details"
         >
-          <div className="w-full max-w-lg rounded-2xl border border-[#E6EDF1] bg-white p-6 shadow-2xl">
-            <div className="flex items-start justify-between">
-              <div>
+          <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-[#E6EDF1] bg-white p-4 shadow-2xl sm:p-6">
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
                 <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#5E717D]">
                   Review Moderation Detail
                 </p>
@@ -327,7 +348,7 @@ export function AdminReviewsPage() {
                   {inspectedReview.flight.airline} •{" "}
                   {inspectedReview.flight.flight_number}
                 </h3>
-                <p className="text-xs text-[#6E808C]">
+                <p className="break-all text-xs text-[#6E808C]">
                   Booking Ref: {inspectedReview.booking_reference} •{" "}
                   {inspectedReview.user_full_name} ({inspectedReview.user_email})
                 </p>
@@ -358,7 +379,7 @@ export function AdminReviewsPage() {
               </p>
             </div>
 
-            <div className="mt-5 flex justify-end gap-2">
+            <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
               <Button
                 type="button"
                 variant="secondary"

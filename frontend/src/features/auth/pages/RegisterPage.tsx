@@ -71,7 +71,7 @@ export function RegisterPage() {
     <div className="mx-auto max-w-5xl py-4 sm:py-8">
       <div className="overflow-hidden rounded-3xl border border-[#D5E0E6] bg-white shadow-sm lg:grid lg:grid-cols-12">
         {/* Atmospheric Aviation Brand Panel */}
-        <aside className="relative isolate flex flex-col justify-between overflow-hidden bg-[#263844] p-8 text-white lg:col-span-5 lg:p-10">
+        <aside className="relative isolate flex flex-col justify-between overflow-hidden bg-[#263844] p-6 text-white sm:p-8 lg:col-span-5 lg:p-10">
           <img
             src="/images/cabin-horizon.jpg"
             alt=""
@@ -116,7 +116,7 @@ export function RegisterPage() {
         </aside>
 
         {/* Registration Form Panel */}
-        <div className="p-7 sm:p-10 lg:col-span-7">
+        <div className="p-5 sm:p-8 lg:col-span-7 lg:p-10">
           <div className="mx-auto max-w-md space-y-6">
             <div className="space-y-1">
               <span className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#5C7A8C]">
